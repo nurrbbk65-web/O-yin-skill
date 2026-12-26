@@ -13,6 +13,9 @@
   var REGION_NAMES = window.REGION_NAMES || {};
   var INFO = window.APP_INFO || { version: '1.0.0' };
   var getFlagSvg = window.getFlagSvg || function () { return ''; };
+  var getHeroSvg = window.getHeroSvg || function () { return ''; };
+  var HEROES = window.HEROES || [];
+  var HERO_BY_ID = window.HERO_BY_ID || {};
 
   var stateById = {};
   var cityById = {};
@@ -638,6 +641,7 @@
   var modal = $('#stateModal');
   var currentSheetCity = null;
   var currentModalState = null;
+  var currentModalHero = null;
   var overlayHistory = false;
 
   /* ---------- Chips ---------- */
@@ -758,11 +762,29 @@
     }).join('');
   }
 
+  /* ---------- Skillar (personajlar) ---------- */
+  function renderHeroes() {
+    var grid = $('#heroGrid');
+    if (!grid) return;
+    var countEl = $('#heroCount');
+    if (countEl) countEl.textContent = HEROES.length + ' ta personaj · turli kiyimlar va skillar';
+    grid.innerHTML = HEROES.map(function (h) {
+      return '<button type="button" class="hero-card" data-hero="' + esc(h.id) + '" style="--hc:' + esc(h.color || '#e2b13c') + '">' +
+        '<div class="hero-frame">' + getHeroSvg(h.id) + '</div>' +
+        '<div class="hc-name">' + esc(h.name) + '</div>' +
+        '<div class="hc-alt">' + esc(h.alt || '') + '</div>' +
+        '<div class="hc-outfit">' + esc(h.outfit) + '</div>' +
+        '<div class="hc-skill"><span class="hc-skill-dot"></span>' + esc(h.skill) + '</div>' +
+        '</button>';
+    }).join('');
+  }
+
   /* ---------- Davr bo‘limi ---------- */
   function buildEra() {
     var stats = [
       { b: String(STATES.length), s: 'davlat' },
       { b: String(CITIES.length), s: 'shahar' },
+      { b: String(HEROES.length), s: 'personaj' },
       { b: '100%', s: 'oflayn' }
     ];
     $('#eraStats').innerHTML = stats.map(function (x) {
@@ -803,6 +825,7 @@
     modal.classList.add('hidden');
     currentSheetCity = null;
     currentModalState = null;
+    currentModalHero = null;
     syncOverlay();
     if (skipHistory !== true && overlayHistory) {
       overlayHistory = false;
@@ -828,6 +851,7 @@
     var years = c.years || st.years;
     currentSheetCity = id;
     currentModalState = null;
+    currentModalHero = null;
     pushOverlayHistory();
     modal.classList.add('hidden');
     MapView.hideHint();
@@ -864,6 +888,7 @@
     if (!st) return;
     currentModalState = id;
     currentSheetCity = null;
+    currentModalHero = null;
     pushOverlayHistory();
     sheet.classList.add('hidden');
     MapView.hideHint();
@@ -888,6 +913,37 @@
       '<div class="sheet-actions">' +
         '<button type="button" class="btn btn-primary" data-act="locate">Xaritada ko‘rish</button>' +
         (cityCount ? '<button type="button" class="btn" data-act="cities">Shaharlari (' + cityCount + ')</button>' : '') +
+      '</div>';
+    modal.scrollTop = 0;
+    modal.classList.remove('hidden');
+    syncOverlay();
+  }
+
+  function openHero(id) {
+    var h = HERO_BY_ID[id];
+    if (!h) return;
+    currentModalHero = id;
+    currentModalState = null;
+    currentSheetCity = null;
+    pushOverlayHistory();
+    sheet.classList.add('hidden');
+    MapView.hideHint();
+    modal.innerHTML =
+      '<button type="button" class="modal-close" data-act="close" aria-label="Yopish">×</button>' +
+      '<div class="hero-frame hero-modal-frame" style="--hc:' + esc(h.color || '#e2b13c') + '">' + getHeroSvg(id) + '</div>' +
+      '<h2>' + esc(h.name) + '</h2>' +
+      '<div class="alt">' + esc(h.alt || '') + '</div>' +
+      '<div class="badges">' +
+        '<span class="badge">Kiyim: ' + esc(h.outfit) + '</span>' +
+        '<span class="badge">Qurol: ' + esc(h.weapon) + '</span>' +
+      '</div>' +
+      '<div class="skill-box" style="--hc:' + esc(h.color || '#e2b13c') + '">' +
+        '<div class="skill-head"><span class="skill-mark">✦</span> Skil: ' + esc(h.skill) + '</div>' +
+        '<p>' + esc(h.skillDesc) + '</p>' +
+      '</div>' +
+      '<p class="sheet-desc">' + esc(h.desc) + '</p>' +
+      '<div class="sheet-actions">' +
+        '<button type="button" class="btn btn-primary" data-act="close">Yopish</button>' +
       '</div>';
     modal.scrollTop = 0;
     modal.classList.remove('hidden');
@@ -957,11 +1013,13 @@
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el) return;
       var act = el.getAttribute('data-act');
-      var st = currentModalState && stateById[currentModalState];
-      if (!st) return;
       if (act === 'close') {
         closeAll();
-      } else if (act === 'locate') {
+        return;
+      }
+      var st = currentModalState && stateById[currentModalState];
+      if (!st) return;
+      if (act === 'locate') {
         var sid = st.id;
         closeAll();
         setMapChip(st.region);
@@ -1002,6 +1060,11 @@
       var el = e.target.closest ? e.target.closest('[data-city]') : null;
       if (el) openCity(el.getAttribute('data-city'));
     });
+    var heroGrid = $('#heroGrid');
+    if (heroGrid) heroGrid.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-hero]') : null;
+      if (el) openHero(el.getAttribute('data-hero'));
+    });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeAll();
@@ -1017,6 +1080,7 @@
     buildCityChips();
     renderFlags();
     renderCities();
+    renderHeroes();
     buildEra();
     bindEvents();
 
