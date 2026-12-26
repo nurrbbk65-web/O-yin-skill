@@ -87,4 +87,4 @@ git tag v1.1.0
 git push origin v1.1.0
 ```
 
-`v*` tegi yuborilganda GitHub Actions APK yig‘ib, GitHub Release’ga `Tarix-1360.apk` faylini joylaydi. `main` tarmog‘iga har bir push’da CI yangi APK’ni `apk/Tarix-1360.apk` sifatida repoga ham saqlaydi.
+`v*` tegi yuborilganda GitHub Actions APK yig‘ib, GitHub Release’ga `Tarix-1360.apk` faylini joylaydi. `main` tarmog‘iga har bir push’da CI yangi APK’ni `apk/Tarix-1360.apk` sifatida repoga ham saqlaydi (bot commiti qayta yig‘ilishni boshlamaydi, shuning uchun tegni `main`ning istalgan commitiga qo‘yish mumkin).

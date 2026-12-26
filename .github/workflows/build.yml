@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   build:
+    # Bot tomonidan APK commiti qo‘shilganda qayta yig‘ilmasin (cheksiz tsikl oldini oladi).
+    # Shu sababli tag’larni APK commitiga ham qo‘yish mumkin.
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -71,7 +74,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "APK o‘zgarmadi"
           else
-            git commit -m "APK yangilandi [skip ci]"
+            git commit -m "APK yangilandi"
             git push origin HEAD:main
           fi
 
