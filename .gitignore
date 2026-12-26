@@ -2,3 +2,7 @@
 /android/
 .DS_Store
 *.log
+
+/map-work/node_modules/
+/map-work/mapdata/
+/map-work/preview/*.svg

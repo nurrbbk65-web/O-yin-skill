@@ -1,0 +1,15 @@
+{
+  "name": "tarix-1360-map-work",
+  "version": "0.1.0",
+  "private": true,
+  "description": "1360 — Tarix xaritasi: Natural Earth 10m asosida yuqori aniqlikdagi xarita ma'lumotlarini qurish (WIP, ilovaga hali ulanmagan)",
+  "scripts": {
+    "build": "node build.js",
+    "preview": "node preview.js all"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "polygon-clipping": "^0.15.7"
+  }
+}
