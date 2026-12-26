@@ -72,6 +72,9 @@ const MUZAFFARID_IRAN = S([
   'Bushehr', 'Hormozgan', 'Markazi', 'Qom', 'Tehran'
 ]);
 const KARTID_IRAN = S(['South Khorasan']);
+const KARTID_AF = S(['Hirat', 'Badghis', 'Ghor', 'Farah', 'Nimroz']);
+const CHAGATAI_AF = S(['Balkh', 'Jawzjan', 'Sari Pul', 'Samangan', 'Kunduz', 'Baghlan', 'Takhar', 'Badakhshan', 'Faryab']);
+const POLAND_UA = S(['L\'viv', 'Ivano-Frankivs\'k']);
 const SARBADAR_IRAN = S(['Razavi Khorasan', 'North Khorasan', 'Semnan', 'Golestan']);
 
 const MOGHULISTAN_KZ = S(['East Kazakhstan', 'Almaty', 'Zhambyl', 'Almaty City']);
@@ -96,7 +99,7 @@ const ORDA_UA = S([
 const ORDA_KZ_SKIP = S(['East Kazakhstan', 'Almaty', 'Zhambyl', 'Almaty City', 'South Kazakhstan']);
 
 const LITHUANIA_UA = S([
-  'Volyn', 'Rivne', 'L\'viv', 'Ternopil\'', 'Khmel\'nyts\'kyy', 'Vinnytsya', 'Zhytomyr', 'Chernihiv'
+  'Volyn', 'Rivne', 'Ternopil\'', 'Khmel\'nyts\'kyy', 'Vinnytsya', 'Zhytomyr', 'Chernihiv'
 ]);
 const LITHUANIA_RU = S(['Smolensk', 'Bryansk']);
 const LITHUANIA_PL = S(['Podlachian']);
@@ -175,6 +178,10 @@ function assign(admin, name) {
     /* --- Yaqin Sharq --- */
     case 'Iraq':
       return 'jalayirids';
+    case 'Afghanistan':
+      if (KARTID_AF.has(name)) return 'kartids';
+      if (CHAGATAI_AF.has(name)) return 'chagatai';
+      return null;
     case 'Iran':
       if (JALAYIRID_IRAN.has(name)) return 'jalayirids';
       if (MUZAFFARID_IRAN.has(name)) return 'muzaffarids';
@@ -216,7 +223,7 @@ function assign(admin, name) {
     case 'Egypt':
       return 'mamluks';
     case 'Saudi Arabia':
-      return name === 'Tabuk' ? 'mamluks' : null;
+      return (name === 'Tabuk' || name === 'Al Madinah' || name === 'Makkah') ? 'mamluks' : null;
 
     /* --- Yevropa --- */
     case 'United Kingdom':
@@ -273,6 +280,7 @@ function assign(admin, name) {
     case 'Belarus':
       return 'lithuania';
     case 'Ukraine':
+      if (POLAND_UA.has(name)) return 'poland';
       if (LITHUANIA_UA.has(name)) return 'lithuania';
       if (ORDA_UA.has(name)) return 'orda';
       if (name === 'Transcarpathia') return 'hungary';

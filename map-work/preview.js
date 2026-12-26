@@ -29,7 +29,11 @@ const regions = {
   kichik: [24, 34, 48, 44],
   ganzhou: [90, 36, 104, 45],
   balkan: [8, 34, 32, 50],
-  italy: [4, 35, 22, 48]
+  italy: [4, 35, 22, 48],
+  kartid: [54, 28, 72, 40],
+  qrim: [30, 42, 41, 48],
+  kale: [0, 49, 5, 52.5],
+  hijoz: [33, 17, 47, 33]
 };
 const which = process.argv[2] || 'all';
 const r = regions[which];

@@ -275,6 +275,31 @@ for (const f of a0) {
   if (mp.length) lists[id].push(mp);
 }
 
+/* Genuya koloniyalari: Qrimning janubiy qirg'og'i (Kaffa) va Angliyaning Kale qal'asi */
+function carveOut(fromId, toId, ring) {
+  const box = [[ring]];
+  const keep = [], move = [];
+  for (const mp of lists[fromId]) {
+    try {
+      const it = pc.intersection(mp, box);
+      const df = pc.difference(mp, box);
+      if (it && it.length) move.push(it);
+      if (df && df.length) keep.push(df);
+    } catch (e) { keep.push(mp); }
+  }
+  if (!move.length) { console.error('carveOut bo\'sh:', fromId, '->', toId); return; }
+  lists[fromId] = keep;
+  lists[toId].push(...move);
+  console.error('carveOut:', fromId, '->', toId, 'polygons:', move.length);
+}
+const CRIMEA_SOUTH = [
+  [32.0, 43.0], [36.62, 43.0], [36.62, 45.42], [36.3, 45.30], [36.0, 45.20], [35.7, 45.17],
+  [35.3, 45.10], [34.8, 44.97], [34.4, 44.80], [34.0, 44.66], [33.7, 44.68], [33.35, 44.70], [32.0, 44.65]
+];
+const KALE_PALE = [[1.55, 50.80], [2.15, 50.80], [2.15, 51.10], [1.55, 51.10]];
+carveOut('golden_horde', 'genoa', CRIMEA_SOUTH);
+carveOut('france', 'england', KALE_PALE);
+
 const statePolys = {};
 for (const id of stateIds) {
   const t = Date.now();
