@@ -1,0 +1,17 @@
+{
+  "name": "tarix-1360",
+  "version": "1.0.0",
+  "private": true,
+  "description": "1360 — Tarix xaritasi: davlatlar, hukmdorlar, bayroqlar va shaharlar (oflayn)",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
