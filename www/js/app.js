@@ -58,26 +58,78 @@
     return -Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)) / RAD;
   }
 
+  function ringAreaLL(r) {
+    var a = 0;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1];
+    return a / 2;
+  }
+  function pointInRingsLL(rings, x, y) {
+    var inside = false;
+    for (var ri = 0; ri < rings.length; ri++) {
+      var ring = rings[ri];
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+    }
+    return inside;
+  }
+  function ringCentroid(r) {
+    var a = 0, cx = 0, cy = 0;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+      var f = r[j][0] * r[i][1] - r[i][0] * r[j][1];
+      a += f; cx += (r[j][0] + r[i][0]) * f; cy += (r[j][1] + r[i][1]) * f;
+    }
+    if (!a) return null;
+    return [cx / (3 * a), cy / (3 * a)];
+  }
+  /* Davlat nomi uchun eng katta tashqi halqa ichidagi ishonchli nuqta */
+  function poleLabel(polys) {
+    var rings = polys || [];
+    var best = null, bestA = 0;
+    for (var i = 0; i < rings.length; i++) {
+      var a = ringAreaLL(rings[i]);
+      if (a > 0 && a > bestA) { bestA = a; best = rings[i]; }
+    }
+    if (!best) { if (!rings.length) return null; best = rings[0]; }
+    var c = ringCentroid(best);
+    if (c && pointInRingsLL(rings, c[0], c[1])) return c;
+    var y0 = Infinity, y1 = -Infinity;
+    for (var k = 0; k < best.length; k++) { if (best[k][1] < y0) y0 = best[k][1]; if (best[k][1] > y1) y1 = best[k][1]; }
+    var bx = c ? c[0] : best[0][0], by = c ? c[1] : best[0][1], bLen = -1;
+    for (var s = 1; s <= 9; s++) {
+      var yy = y0 + (y1 - y0) * s / 10, xs = [];
+      for (var q = 0, p = best.length - 1; q < best.length; p = q++) {
+        var ya = best[p][1], yb = best[q][1];
+        if ((ya > yy) !== (yb > yy)) xs.push(best[p][0] + (best[q][0] - best[p][0]) * (yy - ya) / (yb - ya));
+      }
+      xs.sort(function (u, v) { return u - v; });
+      for (var t = 0; t + 1 < xs.length; t += 2) {
+        var len = xs[t + 1] - xs[t], mx = (xs[t] + xs[t + 1]) / 2;
+        if (len > bLen && pointInRingsLL(rings, mx, yy)) { bLen = len; bx = mx; by = yy; }
+      }
+    }
+    return [bx, by];
+  }
+
   STATES.forEach(function (s) {
     var rings = (s.polys || []).map(function (ring) {
       return ring.map(function (p) { return [p[0], projY(p[1])]; });
     });
     s._rings = rings;
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    var bestArea = -1, labelPos = [0, 0];
-    rings.forEach(function (ring) {
-      var rx0 = Infinity, ry0 = Infinity, rx1 = -Infinity, ry1 = -Infinity;
-      for (var i = 0; i < ring.length; i++) {
-        rx0 = Math.min(rx0, ring[i][0]); rx1 = Math.max(rx1, ring[i][0]);
-        ry0 = Math.min(ry0, ring[i][1]); ry1 = Math.max(ry1, ring[i][1]);
+    for (var i = 0; i < rings.length; i++) {
+      var ring = rings[i];
+      for (var k = 0; k < ring.length; k++) {
+        if (ring[k][0] < x0) x0 = ring[k][0];
+        if (ring[k][0] > x1) x1 = ring[k][0];
+        if (ring[k][1] < y0) y0 = ring[k][1];
+        if (ring[k][1] > y1) y1 = ring[k][1];
       }
-      x0 = Math.min(x0, rx0); x1 = Math.max(x1, rx1);
-      y0 = Math.min(y0, ry0); y1 = Math.max(y1, ry1);
-      var area = (rx1 - rx0) * (ry1 - ry0);
-      if (area > bestArea) { bestArea = area; labelPos = [(rx0 + rx1) / 2, (ry0 + ry1) / 2]; }
-    });
+    }
     s._bbox = (isFinite(x0)) ? { x0: x0, y0: y0, x1: x1, y1: y1 } : null;
-    s._label = labelPos;
+    var lp = poleLabel(s.polys);
+    s._label = lp ? [lp[0], projY(lp[1])] : [0, 0];
   });
 
   CITIES.forEach(function (c) {
@@ -87,6 +139,12 @@
 
   var LAND_WORLD = (window.LAND || []).map(function (ring) {
     return ring.map(function (p) { return [p[0], projY(p[1])]; });
+  });
+  var LAKES_WORLD = (window.LAKES || []).map(function (l) {
+    return { name: l[0], pts: l[1].map(function (p) { return [p[0], projY(p[1])]; }) };
+  });
+  var RIVERS_WORLD = (window.RIVERS || []).map(function (r) {
+    return { rank: r[0], pts: r[1].map(function (p) { return [p[0], projY(p[1])]; }) };
   });
 
   function drawSpark(ctx, x, y, r) {
@@ -265,6 +323,8 @@
       /* Dunyo koordinatalarida */
       ctx.save();
       ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.tx, dpr * view.ty);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
 
       /* Quruqlik */
       ctx.beginPath();
@@ -301,6 +361,47 @@
           ctx.strokeStyle = hexA(st.color, isSel ? 1 : 0.9);
           ctx.stroke();
         }
+      }
+
+      /* Daryolar */
+      var rcls, rr, rv, rp, rk, anyR, rw, rcol;
+      for (rcls = 0; rcls < 3; rcls++) {
+        ctx.beginPath();
+        anyR = false;
+        for (rr = 0; rr < RIVERS_WORLD.length; rr++) {
+          rv = RIVERS_WORLD[rr];
+          if ((rv.rank <= 3 ? 0 : (rv.rank <= 5 ? 1 : 2)) !== rcls) continue;
+          rp = rv.pts;
+          if (rp.length < 2) continue;
+          ctx.moveTo(rp[0][0], rp[0][1]);
+          for (rk = 1; rk < rp.length; rk++) ctx.lineTo(rp[rk][0], rp[rk][1]);
+          anyR = true;
+        }
+        if (!anyR) continue;
+        rw = rcls === 0 ? 1.5 : (rcls === 1 ? 1.0 : 0.7);
+        rcol = rcls === 0 ? 'rgba(118, 174, 232, 0.62)' : (rcls === 1 ? 'rgba(108, 162, 220, 0.52)' : 'rgba(100, 152, 210, 0.42)');
+        ctx.lineWidth = rw / view.scale;
+        ctx.strokeStyle = rcol;
+        ctx.stroke();
+      }
+
+      /* Ko'llar */
+      ctx.beginPath();
+      var anyL = false, ll, lk, lm;
+      for (ll = 0; ll < LAKES_WORLD.length; ll++) {
+        lk = LAKES_WORLD[ll].pts;
+        if (lk.length < 3) continue;
+        ctx.moveTo(lk[0][0], lk[0][1]);
+        for (lm = 1; lm < lk.length; lm++) ctx.lineTo(lk[lm][0], lk[lm][1]);
+        ctx.closePath();
+        anyL = true;
+      }
+      if (anyL) {
+        ctx.fillStyle = '#0a2138';
+        ctx.fill();
+        ctx.lineWidth = 0.75 / view.scale;
+        ctx.strokeStyle = 'rgba(112, 156, 205, 0.55)';
+        ctx.stroke();
       }
       ctx.restore();
 
@@ -365,6 +466,43 @@
         ctx.strokeText(label, chosen.x, chosen.y);
         ctx.fillStyle = isSel ? '#ffe6a6' : (isCap ? '#f8edd4' : 'rgba(228, 236, 246, 0.9)');
         ctx.fillText(label, chosen.x, chosen.y);
+      }
+
+      /* Suv nomlari (dengizlar, yirik ko'llar) */
+      var WATER_LABELS = [
+        { n: 'Kaspiy dengizi', lon: 50.6, lat: 41.4, min: 0, s: 11 },
+        { n: 'Qora dengiz', lon: 34.4, lat: 43.2, min: 0, s: 11 },
+        { n: 'O‘rta dengiz', lon: 18.8, lat: 34.5, min: 0, s: 11 },
+        { n: 'Qizil dengiz', lon: 38.2, lat: 20.8, min: 2.2, s: 9.5 },
+        { n: 'Fors qo‘ltig‘i', lon: 51.4, lat: 26.7, min: 2.2, s: 9.5 },
+        { n: 'Arab dengizi', lon: 64.2, lat: 15.6, min: 0.9, s: 10.5 },
+        { n: 'Bengal qo‘ltig‘i', lon: 88.8, lat: 15.2, min: 0.9, s: 10.5 },
+        { n: 'Hind okeani', lon: 76.5, lat: 7.4, min: 0, s: 11 },
+        { n: 'Baykal', lon: 108.2, lat: 53.6, min: 3.2, s: 9.5 },
+        { n: 'Bolxash', lon: 74.6, lat: 46.85, min: 3.2, s: 9.5 },
+        { n: 'Ladoga', lon: 31.4, lat: 60.9, min: 3.4, s: 9 },
+        { n: 'Onega', lon: 35.6, lat: 61.7, min: 3.4, s: 9 },
+        { n: 'Orol dengizi', lon: 59.6, lat: 45.0, min: 2.4, s: 9 },
+        { n: 'Issiqko‘l', lon: 77.25, lat: 42.45, min: 3.2, s: 9 },
+        { n: 'Urmiya', lon: 45.3, lat: 37.7, min: 3.6, s: 8.5 }
+      ];
+      function placeWaterLabels() {
+        var fsBase = fitAllScale();
+        for (var wi = 0; wi < WATER_LABELS.length; wi++) {
+          var wl = WATER_LABELS[wi];
+          if (view.scale < fsBase * wl.min) continue;
+          var wx = sx(wl.lon), wy = sy(projY(wl.lat));
+          if (wx < -40 || wx > cw + 40 || wy < -20 || wy > ch + 20) continue;
+          ctx.font = 'italic 600 ' + wl.s + 'px ' + FONT_SERIF;
+          var ww = ctx.measureText(wl.n).width;
+          var wr = { x0: wx - ww / 2 - 3, x1: wx + ww / 2 + 3, y0: wy - 8, y1: wy + 8 };
+          if (!reserve(wr)) continue;
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(6, 16, 29, 0.72)';
+          ctx.strokeText(wl.n, wx, wy);
+          ctx.fillStyle = 'rgba(142, 188, 232, 0.78)';
+          ctx.fillText(wl.n, wx, wy);
+        }
       }
 
       /* Davlat nomlari (poytaxtlardan keyin, bo‘sh joyga) */
@@ -453,6 +591,7 @@
         if ((d.c.pri || 2) > maxPri && d.c.id !== selectedCity) continue;
         placeCityLabel(d, d.c.id === selectedCity);
       }
+      placeWaterLabels();
       placeStateLabels();
       for (k = 0; k < dots.length; k++) {
         d = dots[k];
@@ -467,7 +606,7 @@
       var rect = wrap.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) return;
       var oldW = cw, oldH = ch;
-      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       cw = rect.width; ch = rect.height;
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(ch * dpr);
@@ -486,18 +625,19 @@
     }
 
     /* ---------- Bosish / surish ---------- */
+    /* Teshiklar (enklavlar) ham to‘g‘ri ishlashi uchun barcha halqalar bo‘yicha
+       juft-toq qoidasi (even-odd) qo‘llanadi */
     function pointInState(st, wx, wy) {
       if (!st._rings) return false;
+      var inside = false;
       for (var ri = 0; ri < st._rings.length; ri++) {
         var ring = st._rings[ri];
-        var inside = false;
         for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
           var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
           if (((yi > wy) !== (yj > wy)) && (wx < (xj - xi) * (wy - yi) / (yj - yi) + xi)) inside = !inside;
         }
-        if (inside) return true;
       }
-      return false;
+      return inside;
     }
 
     function handleTap(lx, ly) {
