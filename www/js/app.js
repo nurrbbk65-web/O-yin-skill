@@ -540,16 +540,25 @@
     }
 
     function drawLabels() {
-      var placed = [];
+      var placed = [], iconRects = [];
       function overlap(a, b) {
         return a.x0 < b.x1 + 4 && a.x1 > b.x0 - 4 && a.y0 < b.y1 + 2 && a.y1 > b.y0 - 2;
       }
       function fitsCanvas(r) {
         return r.x0 >= 2 && r.x1 <= cw - 2 && r.y0 >= 1 && r.y1 <= ch - 1;
       }
-      function reserve(r) {
+      /* ownIcon — shu shaharning o‘z belgisi (uning yozuvi belgiga tegmasin);
+         skipIcons — davlat nomlari uchun: belgilar bilan ustma-ust tushsa ham
+         nomni yo‘qotib qo‘ymaslik uchun ikkinchi urinishda belgilarni chetlab o‘tish */
+      function reserve(r, ownIcon, skipIcons) {
         if (!fitsCanvas(r)) return false;
         for (var i = 0; i < placed.length; i++) if (overlap(r, placed[i])) return false;
+        if (!skipIcons) {
+          for (var k = 0; k < iconRects.length; k++) {
+            if (iconRects[k] === ownIcon) continue;
+            if (overlap(r, iconRects[k])) return false;
+          }
+        }
         placed.push(r);
         return true;
       }
@@ -740,13 +749,14 @@
           { x: d.x, y: d.y + gap + 5, align: 'center' }
         ];
         var chosen = null;
+        var ownIcon = d.iconRect || null;
         for (var i = 0; i < cands.length; i++) {
           var cd = cands[i];
           var r0 = cd.align === 'left' ? cd.x - 1 : (cd.align === 'right' ? cd.x - tw - 3 : cd.x - tw / 2 - 2);
           var rc = { x0: r0, x1: r0 + tw + 5, y0: cd.y - 9.5, y1: cd.y + 9.5 };
           if (isSel) {
             if (fitsCanvas(rc)) { chosen = cd; break; }
-          } else if (reserve(rc)) {
+          } else if (reserve(rc, ownIcon)) {
             chosen = cd; break;
           }
         }
@@ -779,8 +789,15 @@
         var d0 = dots[di];
         var isSel0 = (d0.c.id === selectedCity);
         if ((d0.c.pri || 2) > dotMaxPri && !isSel0) continue;
-        if (d0.c.capital) drawCapitalIcon(d0.x, d0.y, iconScale, isSel0);
-        else drawCityDot(d0.x, d0.y, dotR, isSel0);
+        if (d0.c.capital) {
+          drawCapitalIcon(d0.x, d0.y, iconScale, isSel0);
+          var icw = 7.8 * iconScale, ich = 9.0 * iconScale, icb = 6.6 * iconScale;
+          d0.iconRect = { x0: d0.x - icw, y0: d0.y - ich, x1: d0.x + icw, y1: d0.y + icb };
+        } else {
+          drawCityDot(d0.x, d0.y, dotR, isSel0);
+          d0.iconRect = { x0: d0.x - dotR - 0.5, y0: d0.y - dotR - 0.5, x1: d0.x + dotR + 0.5, y1: d0.y + dotR + 0.5 };
+        }
+        iconRects.push(d0.iconRect);
       }
 
       /* Tanlangan shahar halqasi */
@@ -814,7 +831,10 @@
       for (var sInfo = 0; sInfo < stateInfos.length; sInfo++) {
         var info = stateInfos[sInfo];
         if (info.st.id === selectedState) { selStateInfo = info; continue; }
-        if (!reserve(stateLabelRect(info))) continue;
+        var sRect = stateLabelRect(info);
+        /* Avval belgilarga tegmaslikka harakat qilamiz; bo‘lmasa — faqat
+           boshqa yozuvlar bilan to‘qnashmasligini tekshiramiz */
+        if (!reserve(sRect) && !reserve(sRect, null, true)) continue;
         drawStateLabel(info, false);
       }
       if (selStateInfo) {
@@ -990,6 +1010,15 @@
       var factor = Math.exp(-e.deltaY * 0.0015);
       zoomAt(e.clientX - rect.left, e.clientY - rect.top, factor, false);
     }, { passive: false });
+    /* Kompyuterda sichqoncha ikki marta bosilganda shu nuqtaga yaqinlashadi */
+    canvas.addEventListener('dblclick', function (e) {
+      e.preventDefault();
+      hintHidden = true;
+      var h = $('#mapHint');
+      if (h) h.classList.add('gone');
+      var rect = wrap.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, 1.9, true);
+    });
 
     return {
       view: view,
@@ -1023,6 +1052,7 @@
     cityQuery: '',
     cityState: null,
     heroMode: 'rulers',
+    heroQuery: '',
     rulerRegion: 'all'
   };
   var overlay = $('#sheetOverlay');
@@ -1163,20 +1193,40 @@
       '</button>';
   }
 
+  function rulerSearchText(r) {
+    return norm([r.name, r.alt, r.state, r.capital, r.years, r.outfit, r.weapon,
+      r.skill, r.skillDesc, r.desc, REGION_NAMES[r.region] || ''].join(' '));
+  }
+  function heroSearchText(h) {
+    return norm([h.name, h.alt, h.outfit, h.weapon, h.skill, h.skillDesc, h.desc].join(' '));
+  }
+
   function renderHeroes() {
     var grid = $('#heroGrid');
     if (!grid) return;
     var countEl = $('#heroCount');
     var chips = $('#rulerChips');
     var showRulers = ui.heroMode !== 'heroes';
+    var q = norm(ui.heroQuery);
     if (chips) chips.classList.toggle('hidden', !showRulers);
     if (showRulers) {
-      var list = RULERS.filter(function (r) { return ui.rulerRegion === 'all' || r.region === ui.rulerRegion; });
-      if (countEl) countEl.textContent = list.length + ' ta hukmdor · 1360-yilgi poytaxtlar';
-      grid.innerHTML = list.map(rulerCardHtml).join('');
+      var list = RULERS.filter(function (r) {
+        if (ui.rulerRegion !== 'all' && r.region !== ui.rulerRegion) return false;
+        if (q && rulerSearchText(r).indexOf(q) === -1) return false;
+        return true;
+      });
+      if (countEl) countEl.textContent = q
+        ? list.length + ' ta hukmdor topildi'
+        : list.length + ' ta hukmdor · 1360-yilgi poytaxtlar';
+      grid.innerHTML = list.length
+        ? list.map(rulerCardHtml).join('')
+        : '<div class="empty">Hech narsa topilmadi.<br>Boshqa so‘z bilan qidirib ko‘ring.</div>';
     } else {
-      if (countEl) countEl.textContent = HEROES.length + ' ta qahramon · turli kiyimlar va skillar';
-      grid.innerHTML = HEROES.map(function (h) {
+      var listH = HEROES.filter(function (h) { return !q || heroSearchText(h).indexOf(q) !== -1; });
+      if (countEl) countEl.textContent = q
+        ? listH.length + ' ta qahramon topildi'
+        : listH.length + ' ta qahramon · turli kiyimlar va skillar';
+      grid.innerHTML = listH.length ? listH.map(function (h) {
         return '<button type="button" class="hero-card" data-hero="' + esc(h.id) + '" style="--hc:' + esc(h.color || '#e2b13c') + '">' +
           '<div class="hero-frame">' + getHeroSvg(h.id) + '</div>' +
           '<div class="hc-name">' + esc(h.name) + '</div>' +
@@ -1184,7 +1234,7 @@
           '<div class="hc-outfit">' + esc(h.outfit) + '</div>' +
           '<div class="hc-skill"><span class="hc-skill-dot"></span>' + esc(h.skill) + '</div>' +
           '</button>';
-      }).join('');
+      }).join('') : '<div class="empty">Hech narsa topilmadi.<br>Boshqa so‘z bilan qidirib ko‘ring.</div>';
     }
   }
 
@@ -1200,12 +1250,16 @@
       return '<div class="stat"><b>' + esc(x.b) + '</b><span>' + esc(x.s) + '</span></div>';
     }).join('');
     $('#timeline').innerHTML = EVENTS.map(function (ev) {
+      var evState = ev.state && stateById[ev.state];
       return '<div class="tl-item">' +
         '<div class="tl-icon">' + esc(ev.icon) + '</div>' +
         '<div class="tl-body">' +
           '<div class="tl-date">' + esc(ev.date) + '</div>' +
           '<div class="tl-title">' + esc(ev.title) + '</div>' +
           '<div class="tl-text">' + esc(ev.text) + '</div>' +
+          (evState ? '<button type="button" class="tl-link" data-era-state="' + esc(ev.state) + '">' +
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13M15 8.5v11"/></svg>' +
+            'Xaritada ko‘rish · ' + esc(evState.name) + '</button>' : '') +
         '</div>' +
         '</div>';
     }).join('');
@@ -1516,6 +1570,23 @@
       ui.cityQuery = e.target.value || '';
       ui.cityState = null;
       renderCities();
+    });
+    var heroSearch = $('#heroSearch');
+    if (heroSearch) heroSearch.addEventListener('input', function (e) {
+      ui.heroQuery = e.target.value || '';
+      renderHeroes();
+    });
+
+    var timeline = $('#timeline');
+    if (timeline) timeline.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-era-state]') : null;
+      if (!el) return;
+      var sid = el.getAttribute('data-era-state');
+      var st = stateById[sid];
+      if (!st) return;
+      setMapChip(st.region);
+      switchTab('map');
+      MapView.focusState(sid);
     });
 
     $('#flagGrid').addEventListener('click', function (e) {

@@ -20,8 +20,12 @@ Bajarilgan:
   atrofi — Kartidlar.
 - `integrate.js` tayyor ma’lumotlarni ilovaga ulaydi; `www/js/app.js` ko‘llar, daryolar,
   teshikli poligonlarni (even-odd) to‘g‘ri chizadi va nomlaydi.
-- Preview fayllar `preview/*.png` (eski WIP nusxalari) va `preview.js` orqali yangidan
-  hosil qilinadi.
+- Preview fayllar `preview/*.png` (eski WIP nusxalari), `preview.js` va
+  `style_preview.js` (yangi relyef uslubi) orqali yangidan hosil qilinadi.
+- Relyef foni: `terrain.js` Natural Earth 50m grayscale shaded relief asosida
+  `www/img/terrain.jpg` (3000×1789, ~0,8 MB) ni ilovadagi Merkator chegaralariga
+  moslab qayta proyeksiya qiladi; Kaspiy kabi teshiklar `land.json`/`lakes.json`
+  dan olinadi.
 
 ## Qayta qurish
 
@@ -42,3 +46,31 @@ node preview.js all 1600             # out/ dan preview SVG (ixtiyoriy)
 
 `integrate.js` dan keyin `www/js/data.js` dagi davlat chegaralari, `land.js`, `lakes.js`,
 `rivers.js` yangilanadi. `www/js/app.js` ni qo‘lda o‘zgartirish shart emas.
+
+## Relyef fonini qayta qurish (`www/img/terrain.jpg`)
+
+Relyef foni Natural Earth 50m **Grayscale Shaded Relief with Water**
+(`GRAY_50M_SR_W.zip`, jamoat mulki) asosida `terrain.js` bilan quriladi. Skript
+rasmni ilovadagi Merkator oynasiga (uzunlik −14…128,5°, kenglik 5…66,5°) aniq
+moslab, quruqlikni tabiiy zonalar (dasht, cho‘l, tayga, tog‘) va relyef soyasi
+bilan ranglaydi; qirg‘oq sayozligi va ko‘llar teshiklari `out/land.json`,
+`out/lakes.json` dan olinadi. Xom TIFF repoga qo‘shilmaydi:
+
+```bash
+cd map-work
+npm install
+curl -L -o mapdata/GRAY_50M_SR_W.zip \
+  https://naturalearth.s3.amazonaws.com/50m_raster/GRAY_50M_SR_W.zip
+python3 - <<'PY'
+import zipfile
+zipfile.ZipFile('mapdata/GRAY_50M_SR_W.zip').extract('GRAY_50M_SR_W.tif', 'mapdata')
+PY
+node --max-old-space-size=3000 terrain.js   # www/img/terrain.jpg, ~15 s
+node style_preview.js all 1600              # preview/pv_style_all.svg (ixtiyoriy)
+rsvg-convert -o preview/pv_style_all.png preview/pv_style_all.svg
+```
+
+`terrain.js` `utif` (TIFF o‘qish) va `jpeg-js` (JPEG yozish) kutubxonalaridan
+foydalanadi. `terrain.js` dagi `X_MIN`, `X_MAX`, `TOP_Y`, `BOTTOM_Y` qiymatlari
+`www/js/app.js` dagi xarita chegaralariga teng bo‘lishi kerak; fon o‘lchami
+`TW` muhit o‘zgaruvchisi bilan o‘zgartiriladi (standart 3000 px).

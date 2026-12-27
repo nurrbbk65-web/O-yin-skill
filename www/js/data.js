@@ -5,7 +5,7 @@
   window.APP_INFO = {
     "title": "1360",
     "subtitle": "Tarix xaritasi",
-    "version": "1.4.0"
+    "version": "1.5.0"
   };
 
   window.REGIONS = [
@@ -1802,55 +1802,64 @@
       "date": "1360-yil, mart",
       "icon": "⚔️",
       "title": "Tug‘luq Temur Movarounnahrga yurish qildi",
-      "text": "Mo‘g‘uliston xoni Tug‘luq Temur Sirdaryodan kechib Movarounnahrga kirdi. Aksariyat amirlar uning hokimiyatini tan oldi. Barlas amiri Hoji Beg Xurosonga qochdi, uning jiyani Amir Temur esa xonga taslim bo‘lib, Kesh (Shahrisabz) hukmdori etib tayinlandi. Bu Amir Temurning saltanat yo‘lidagi ilk qadami edi."
+      "text": "Mo‘g‘uliston xoni Tug‘luq Temur Sirdaryodan kechib Movarounnahrga kirdi. Aksariyat amirlar uning hokimiyatini tan oldi. Barlas amiri Hoji Beg Xurosonga qochdi, uning jiyani Amir Temur esa xonga taslim bo‘lib, Kesh (Shahrisabz) hukmdori etib tayinlandi. Bu Amir Temurning saltanat yo‘lidagi ilk qadami edi.",
+      "state": "chagatai"
     },
     {
       "date": "1360-yil",
       "icon": "👑",
       "title": "Oltin O‘rdada Navro‘z Beg xon taxtga o‘tirdi",
-      "text": "1360-yilda Navro‘z Beg xon taxtni egalladi. Shu yildan Oltin O‘rdada «Buyuk qiyinchiliklar» (1360–1380) davri boshlandi — taxt uchun kurash davlatni bir necha o‘n yilga zaiflashtirdi."
+      "text": "1360-yilda Navro‘z Beg xon taxtni egalladi. Shu yildan Oltin O‘rdada «Buyuk qiyinchiliklar» (1360–1380) davri boshlandi — taxt uchun kurash davlatni bir necha o‘n yilga zaiflashtirdi.",
+      "state": "golden_horde"
     },
     {
       "date": "1360-yil",
       "icon": "🔥",
       "title": "Shayx Uvays Ozarbayjonni qo‘shib oldi",
-      "text": "Jaloyiriylar hukmdori Shayx Uvays (1356–1374) 1360-yilda Tabriz va Ozarbayjonni egallab, davlatini Iroq va g‘arbiy Eronning eng qudratli kuchiga aylantirdi."
+      "text": "Jaloyiriylar hukmdori Shayx Uvays (1356–1374) 1360-yilda Tabriz va Ozarbayjonni egallab, davlatini Iroq va g‘arbiy Eronning eng qudratli kuchiga aylantirdi.",
+      "state": "jalayirids"
     },
     {
       "date": "1360-yil",
       "icon": "🗡️",
       "title": "Sarbadorlarda Lutf Alloh hokimiyatga qaytdi",
-      "text": "G‘arbiy Xurosonning Sabzavor shahrida hukm surgan Sarbadorlar davlatida 1360-yilda Lutf Alloh taxtga qaytdi (1360–1361). Ichki nizolar davlatni zaiflashtirib bordi."
+      "text": "G‘arbiy Xurosonning Sabzavor shahrida hukm surgan Sarbadorlar davlatida 1360-yilda Lutf Alloh taxtga qaytdi (1360–1361). Ichki nizolar davlatni zaiflashtirib bordi.",
+      "state": "sarbadars"
     },
     {
       "date": "1360-yil",
       "icon": "🌊",
       "title": "Xorazmda Sufiylar sulolasi mustahkamlandi",
-      "text": "Qo‘ng‘irot turklaridan Oq Sufi (1359–1361) boshchiligida Sufiylar sulolasi Xorazmda mustaqil hokimiyat o‘rnatdi. Poytaxt Urganch Buyuk Ipak yo‘lidagi yirik savdo markaziga aylandi."
+      "text": "Qo‘ng‘irot turklaridan Oq Sufi (1359–1361) boshchiligida Sufiylar sulolasi Xorazmda mustaqil hokimiyat o‘rnatdi. Poytaxt Urganch Buyuk Ipak yo‘lidagi yirik savdo markaziga aylandi.",
+      "state": "khwarazm"
     },
     {
       "date": "1360-yil",
       "icon": "🏰",
       "title": "Gruziya taxtiga Bagrat V chiqdi",
-      "text": "Gruziya qirolligida Bagrat V (1360–1393) hukmronlikni boshladi. U mo‘g‘ul hukmronligidan xalos bo‘lishga harakat qilib, davlatni birlashtirish siyosatini yuritdi."
+      "text": "Gruziya qirolligida Bagrat V (1360–1393) hukmronlikni boshladi. U mo‘g‘ul hukmronligidan xalos bo‘lishga harakat qilib, davlatni birlashtirish siyosatini yuritdi.",
+      "state": "georgia"
     },
     {
       "date": "1360-yil",
       "icon": "🕊️",
       "title": "Fransiya va Angliya o‘rtasida Bretini tinchligi",
-      "text": "Yuz yillik urush davomida 1360-yilda imzolangan Bretini tinchligiga ko‘ra, Fransiya g‘arbiy hududlarining bir qismini (Akvitaniya) Angliyaga berdi. Fransiya qiroli Ioann II asirlikdan qaytdi."
+      "text": "Yuz yillik urush davomida 1360-yilda imzolangan Bretini tinchligiga ko‘ra, Fransiya g‘arbiy hududlarining bir qismini (Akvitaniya) Angliyaga berdi. Fransiya qiroli Ioann II asirlikdan qaytdi.",
+      "state": "france"
     },
     {
       "date": "1360-yil",
       "icon": "🕌",
       "title": "Granada taxtida Muhammad VI",
-      "text": "Pireney yarim orolidagi so‘nggi musulmon davlati — Granada amirligida 1360-yilda Muhammad VI taxtga chiqdi (1360–1362). Ichki kurashlar va Kastiliya bosimi davom etdi."
+      "text": "Pireney yarim orolidagi so‘nggi musulmon davlati — Granada amirligida 1360-yilda Muhammad VI taxtga chiqdi (1360–1362). Ichki kurashlar va Kastiliya bosimi davom etdi.",
+      "state": "granada"
     },
     {
       "date": "1361–1363-yillar",
       "icon": "📜",
       "title": "Keyin nima bo‘ldi?",
-      "text": "1361-yilda Tug‘luq Temur Movarounnahrga ikkinchi marta yurish qilib, amirlarni jazoladi va o‘g‘li Ilyosxo‘jani noib etib qoldirdi. 1363-yilda xon vafot etgach, Amir Temur va Amir Husayn Movarounnahr uchun kurashni davom ettirdi. 1370-yilda Amir Temur Samarqandni egallab, buyuk saltanatga asos soldi."
+      "text": "1361-yilda Tug‘luq Temur Movarounnahrga ikkinchi marta yurish qilib, amirlarni jazoladi va o‘g‘li Ilyosxo‘jani noib etib qoldirdi. 1363-yilda xon vafot etgach, Amir Temur va Amir Husayn Movarounnahr uchun kurashni davom ettirdi. 1370-yilda Amir Temur Samarqandni egallab, buyuk saltanatga asos soldi.",
+      "state": "chagatai"
     }
   ];
 

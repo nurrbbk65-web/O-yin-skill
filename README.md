@@ -20,13 +20,13 @@ Barcha versiyalar: [Releases](https://github.com/nurrbbk65-web/O-yin-skill/relea
 
 ## Ilova imkoniyatlari
 
-- **Xarita** — 1360-yilgi davlatlar hududi (Merkator proyeksiyasi, Canvas 2D). Suring, ikki barmoq bilan kattalashtiring; hudud tanlash (Markaziy Osiyo, Yaqin Sharq, Yevropa, Janubiy Osiyo, Sharqiy Osiyo, Afrika) mavjud. Yangi uslub: tabiiy relyef foni (Natural Earth 50m shaded relief), yorqin davlat ranglari, qalin chegaralar, minorali poytaxt ikonkalari, konturli davlat va shahar nomlari hamda suv nomlari. 10m aniqlikdagi quruqlik konturlari, 41 davlat chegarasi, ko‘llar va daryolar chiziladi.
+- **Xarita** — 1360-yilgi davlatlar hududi (Merkator proyeksiyasi, Canvas 2D). Suring, ikki barmoq bilan kattalashtiring (kompyuterda sichqoncha g‘ildiragi yoki ikki marta bosish ham ishlaydi); hudud tanlash (Markaziy Osiyo, Yaqin Sharq, Yevropa, Janubiy Osiyo, Sharqiy Osiyo, Afrika) mavjud. Yangi uslub: tabiiy relyef foni (Natural Earth 50m shaded relief), yorqin davlat ranglari, qalin chegaralar, minorali poytaxt ikonkalari, konturli davlat va shahar nomlari hamda suv nomlari. 10m aniqlikdagi quruqlik konturlari, 41 davlat chegarasi, ko‘llar va daryolar chiziladi.
 - **Shaharlar** — xaritadagi nuqtaga yoki ro‘yxatdagi shaharga bosganda pastdan oynada: hukmdor, hukmronlik yillari, davlat, bayroq va qisqa ma’lumot. «Xaritada ko‘rish» tugmasi shaharni markazga keltiradi.
 - **Davlatlar** — xaritadagi hududga yoki bayroqqa bosganda: katta bayroq, hukmdor, poytaxt, tavsif, bayroq manbasi va shaharlari ro‘yxati.
 - **Bayroqlar** — 41 davlatning bayrog‘i; davlat, hukmdor yoki hudud bo‘yicha qidirish va filtrlash.
 - **Shaharlar ro‘yxati** — 112 shahar; nom, davlat yoki hukmdor bo‘yicha qidirish.
-- **Skillar** — ikki bo‘lim: **Hukmdorlar** (41 ta) va **Qahramonlar** (8 ta). Hukmdorlar 1360-yildagi har bir davlat poytaxtining haqiqiy hukmdori: o‘z xalqining etnik qiyofasi, bosh kiyimi, libosi, quroli va mahorati bilan tasvirlangan (Mo‘g‘uliston, Chag‘atoy, Oltin O‘rda va Yuan hukmdorlari qisiq ko‘zli, to‘q sarg‘ish terili; Fors, arab, mamluk, turk, yunon, gruzin, yevropalik, hind, berber hukmdorlari va ayol qirolicha Joanna I o‘z qiyofasida). Qahramonlar (Sohibqiron, Jangchi, Bahodir, Suvoriy, Hukmdor, Mergan, Tungi qo‘riqchi, Elchi) turli kiyimlarda. Har birining rasmi, kiyimi, quroli va skili bor; kartani bosganda katta rasm va batafsil ma’lumot ochiladi. Hudud bo‘yicha filtr mavjud. Davlat yoki poytaxt oynasidagi «Hukmdor portreti» tugmasi ham hukmdor kartasini ochadi.
-- **Davr** — 1360-yilning asosiy voqealari, ilova haqida ma’lumot va manbalar.
+- **Skillar** — ikki bo‘lim: **Hukmdorlar** (41 ta) va **Qahramonlar** (8 ta). Hukmdorlar 1360-yildagi har bir davlat poytaxtining haqiqiy hukmdori: o‘z xalqining etnik qiyofasi, bosh kiyimi, libosi, quroli va mahorati bilan tasvirlangan (Mo‘g‘uliston, Chag‘atoy, Oltin O‘rda va Yuan hukmdorlari qisiq ko‘zli, to‘q sarg‘ish terili; Fors, arab, mamluk, turk, yunon, gruzin, yevropalik, hind, berber hukmdorlari va ayol qirolicha Joanna I o‘z qiyofasida). Qahramonlar (Sohibqiron, Jangchi, Bahodir, Suvoriy, Hukmdor, Mergan, Tungi qo‘riqchi, Elchi) turli kiyimlarda. Har birining rasmi, kiyimi, quroli va skili bor; kartani bosganda katta rasm va batafsil ma’lumot ochiladi. Hudud bo‘yicha filtr va nom, davlat, poytaxt yoki skil bo‘yicha qidiruv mavjud. Davlat yoki poytaxt oynasidagi «Hukmdor portreti» tugmasi ham hukmdor kartasini ochadi.
+- **Davr** — 1360-yilning asosiy voqealari, ilova haqida ma’lumot va manbalar. Voqealardagi «Xaritada ko‘rish» tugmasi xaritani o‘sha davlatga olib boradi.
 
 ## Ma’lumotlar
 
@@ -89,8 +89,8 @@ Talablar: Node.js 20+, JDK 17, Android SDK (yoki GitHub Actions).
 ## Versiya chiqarish
 
 ```bash
-git tag v1.4.0
-git push origin v1.4.0
+git tag v1.5.0
+git push origin v1.5.0
 ```
 
 `v*` tegi yuborilganda GitHub Actions APK yig‘ib, GitHub Release’ga `Tarix-1360.apk` faylini joylaydi. `main` tarmog‘iga har bir push’da CI yangi APK’ni `apk/Tarix-1360.apk` sifatida repoga ham saqlaydi (bot commiti qayta yig‘ilishni boshlamaydi, shuning uchun tegni `main`ning istalgan commitiga qo‘yish mumkin).
