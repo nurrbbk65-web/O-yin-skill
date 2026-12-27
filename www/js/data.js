@@ -5,7 +5,7 @@
   window.APP_INFO = {
     "title": "1360",
     "subtitle": "Tarix xaritasi",
-    "version": "1.3.0"
+    "version": "1.4.0"
   };
 
   window.REGIONS = [
@@ -1872,8 +1872,8 @@
       "note": "Tug‘luq Temur, Amir Temur, Oltin O‘rda, Jaloyiriylar, Muzaffariylar, Kartlar, Sarbadorlar, Sufiylar sulolasi, Mamluklar, Yuan imperiyasi va boshqa davlatlar haqida."
     },
     {
-      "name": "Natural Earth 10m/50m (land, admin-1, lakes, rivers)",
-      "note": "Xarita uchun yuqori aniqlikdagi quruqlik konturlari, tarixiy davlat chegaralari, ko‘llar va daryolar (jamoat mulki)."
+      "name": "Natural Earth 10m/50m (land, admin-1, lakes, rivers, shaded relief)",
+      "note": "Xarita uchun yuqori aniqlikdagi quruqlik konturlari, tarixiy davlat chegaralari, ko‘llar, daryolar va tabiiy relyef foni (jamoat mulki)."
     }
   ];
 

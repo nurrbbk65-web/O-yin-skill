@@ -194,12 +194,37 @@ img, svg { display: block; }
   flex: 1;
   min-height: 0;
   position: relative;
-  margin: 4px 10px 10px;
-  border-radius: 18px;
+  margin: 0;
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: #08182b;
-  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.55), 0 10px 26px rgba(0, 0, 0, 0.38);
+  border: none;
+  background: #0f3b5c;
+  box-shadow: none;
+}
+#mapChips {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  padding: 9px 12px 18px;
+  background: linear-gradient(180deg, rgba(6, 20, 36, 0.78) 0%, rgba(6, 20, 36, 0.36) 56%, rgba(6, 20, 36, 0) 100%);
+  pointer-events: none;
+}
+#mapChips .chip {
+  pointer-events: auto;
+  background: rgba(8, 24, 40, 0.78);
+  border-color: rgba(255, 231, 170, 0.34);
+  color: #f0e7d2;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+#mapChips .chip.active {
+  background: linear-gradient(180deg, #edc158, #c9932b);
+  border-color: #f8e3a8;
+  color: #1c1404;
+  box-shadow: 0 2px 12px rgba(226, 177, 60, 0.36);
 }
 #mapCanvas {
   position: absolute;
@@ -214,52 +239,52 @@ img, svg { display: block; }
 
 .map-controls {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  right: 12px;
+  bottom: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  z-index: 3;
+  gap: 9px;
+  z-index: 7;
 }
 .map-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  border: 1px solid rgba(226, 177, 60, 0.38);
-  background: rgba(9, 23, 41, 0.86);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(244, 213, 136, 0.62);
+  background: rgba(18, 34, 48, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--gold-soft);
   font-size: 22px;
   font-weight: 600;
   line-height: 1;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.05);
   transition: transform 0.12s, background 0.15s;
 }
-.map-btn:active { transform: scale(0.92); background: rgba(24, 48, 82, 0.95); }
+.map-btn:active { transform: scale(0.92); background: rgba(26, 48, 66, 0.92); }
 .map-btn-fit { font-size: 18px; }
 
 .map-hint {
   position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  max-width: calc(100% - 24px);
-  padding: 7px 14px;
+  left: 12px;
+  bottom: 14px;
+  transform: none;
+  max-width: calc(100% - 86px);
+  padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(6, 16, 29, 0.84);
-  border: 1px solid rgba(226, 177, 60, 0.24);
-  color: #cfd9e6;
-  font-size: 11.5px;
+  background: rgba(8, 22, 36, 0.72);
+  border: 1px solid rgba(255, 227, 160, 0.28);
+  color: #f4ecd9;
+  font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-  z-index: 2;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  z-index: 5;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   transition: opacity 0.7s ease;
 }
 .map-hint.gone { opacity: 0; }

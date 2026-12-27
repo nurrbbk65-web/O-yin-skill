@@ -20,7 +20,7 @@ Barcha versiyalar: [Releases](https://github.com/nurrbbk65-web/O-yin-skill/relea
 
 ## Ilova imkoniyatlari
 
-- **Xarita** — 1360-yilgi davlatlar hududi (Merkator proyeksiyasi, Canvas 2D). Suring, ikki barmoq bilan kattalashtiring; hudud tanlash (Markaziy Osiyo, Yaqin Sharq, Yevropa, Janubiy Osiyo, Sharqiy Osiyo, Afrika) mavjud. 10m aniqlikdagi quruqlik konturlari, 41 davlat chegarasi, ko‘llar va daryolar chiziladi.
+- **Xarita** — 1360-yilgi davlatlar hududi (Merkator proyeksiyasi, Canvas 2D). Suring, ikki barmoq bilan kattalashtiring; hudud tanlash (Markaziy Osiyo, Yaqin Sharq, Yevropa, Janubiy Osiyo, Sharqiy Osiyo, Afrika) mavjud. Yangi uslub: tabiiy relyef foni (Natural Earth 50m shaded relief), yorqin davlat ranglari, qalin chegaralar, minorali poytaxt ikonkalari, konturli davlat va shahar nomlari hamda suv nomlari. 10m aniqlikdagi quruqlik konturlari, 41 davlat chegarasi, ko‘llar va daryolar chiziladi.
 - **Shaharlar** — xaritadagi nuqtaga yoki ro‘yxatdagi shaharga bosganda pastdan oynada: hukmdor, hukmronlik yillari, davlat, bayroq va qisqa ma’lumot. «Xaritada ko‘rish» tugmasi shaharni markazga keltiradi.
 - **Davlatlar** — xaritadagi hududga yoki bayroqqa bosganda: katta bayroq, hukmdor, poytaxt, tavsif, bayroq manbasi va shaharlari ro‘yxati.
 - **Bayroqlar** — 41 davlatning bayrog‘i; davlat, hukmdor yoki hudud bo‘yicha qidirish va filtrlash.
@@ -33,7 +33,7 @@ Barcha versiyalar: [Releases](https://github.com/nurrbbk65-web/O-yin-skill/relea
 - 41 davlat, 112 shahar (41 poytaxt), 9 asosiy voqea, 5 manba, 49 ta personaj (41 hukmdor + 8 qahramon, Skillar bo‘limida).
 - Hukmdorlar va yillar: XIV asr davlat rahbarlari ro‘yxatlari (Wikipedia) va tegishli maqolalar asosida.
 - Bayroqlar: Kataloniya atlasi (1375), Dulcert (1339) va Soler portolanlari hamda XIV asr geraldikasi asosidagi **badiiy rekonstruksiyalar**. 1360-yilda aksariyat davlatlarda hozirgidek yagona rasmiy davlat bayrog‘i bo‘lmagan.
-- Xarita chegaralari soddalashtirilgan va taxminiy; quruqlik konturlari, ko‘llar va daryolar Natural Earth (10m), davlat chegaralari esa Natural Earth admin-1 viloyatlari asosida qurilgan (`map-work/`).
+- Xarita chegaralari soddalashtirilgan va taxminiy; quruqlik konturlari, ko‘llar va daryolar Natural Earth (10m), relyef foni Natural Earth 50m grayscale shaded relief, davlat chegaralari esa Natural Earth admin-1 viloyatlari asosida qurilgan (`map-work/`).
 - Skillar bo‘limidagi hukmdorlar — 1360-yildagi tarixiy shaxslarning etnik qiyofasi, davr bosh kiyimi, libosi va quroli asosidagi **badiiy rekonstruksiyalar** (SVG); qahramonlar esa Amir Temur o‘yinidagi qahramon (feruza libos, oltin zirh, toj-dubulga) uslubidagi tasvirlar, turli kiyimlar mualliflik fantaziyasi asosida yaratilgan.
 
 ## Texnologiyalar
@@ -47,6 +47,7 @@ Barcha versiyalar: [Releases](https://github.com/nurrbbk65-web/O-yin-skill/relea
 www/                    Ilovaning veb qismi (Capacitor webDir)
   index.html
   css/style.css
+  img/terrain.jpg       Relyef foni (Natural Earth 50m shaded relief, Merkator)
   js/land.js            Quruqlik konturlari (Natural Earth 10m)
   js/lakes.js           Ko‘llar (Natural Earth 10m)
   js/rivers.js          Daryolar (Natural Earth 10m)
@@ -58,7 +59,9 @@ resources/src/          Icon va splash ekranlarining SVG manbalari + build.sh
 resources/android/      Android res/ uchun tayyor PNG va XML fayllar
 scripts/prepare-android.sh  CI’da ikonka, splash va ranglarni Android loyihasiga qo‘llaydi
 apk/Tarix-1360.apk      Oxirgi yig‘ilgan APK (CI tomonidan avtomatik yangilanadi)
-map-work/               Xarita ma’lumotlarini qurish skriptlari va natijalari (Natural Earth 10m)
+map-work/               Xarita ma’lumotlarini qurish skriptlari va natijalari (Natural Earth 10m/50m)
+  terrain.js            Relyef fonini (www/img/terrain.jpg) qurish skripti
+  style_preview.js      Yangi xarita uslubining SVG/PNG preview’i
 .github/workflows/      APK yig‘ish, Release chop etish va APK’ni repoga saqlash
 ```
 
@@ -86,8 +89,8 @@ Talablar: Node.js 20+, JDK 17, Android SDK (yoki GitHub Actions).
 ## Versiya chiqarish
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
 `v*` tegi yuborilganda GitHub Actions APK yig‘ib, GitHub Release’ga `Tarix-1360.apk` faylini joylaydi. `main` tarmog‘iga har bir push’da CI yangi APK’ni `apk/Tarix-1360.apk` sifatida repoga ham saqlaydi (bot commiti qayta yig‘ilishni boshlamaydi, shuning uchun tegni `main`ning istalgan commitiga qo‘yish mumkin).

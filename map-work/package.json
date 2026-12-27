@@ -11,6 +11,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "polygon-clipping": "^0.15.7"
+    "jpeg-js": "^0.4.4",
+    "polygon-clipping": "^0.15.7",
+    "utif": "^3.1.0"
   }
 }

@@ -293,126 +293,246 @@
       animateTo({ scale: ns, tx: cw / 2 - c._x * ns, ty: ch / 2 - c._y * ns }, 480);
     }
 
-    /* ---------- Chizish ---------- */
-    function drawGraticule() {
-      ctx.beginPath();
-      for (var lon = -10; lon <= 120; lon += 10) {
-        ctx.moveTo(sx(lon), sy(TOP_Y));
-        ctx.lineTo(sx(lon), sy(BOTTOM_Y));
+    /* ---------- Relyef foni va tayyor asos ---------- */
+    var TERRAIN_SRC = 'img/terrain.jpg';
+    var BASE_W = 3000, BASE_H = Math.round(BASE_W * WORLD_H / WORLD_W);
+    var baseCanvas = document.createElement('canvas');
+    baseCanvas.width = BASE_W; baseCanvas.height = BASE_H;
+    var bctx = baseCanvas.getContext('2d');
+    var terrainImg = new Image();
+    var terrainReady = false;
+    var baseReady = false;
+    var landPath = null;
+    var statePaths = {};
+
+    function clampNum(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function rgbToHsl(r, g, b) {
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      var h = 0, s = 0, l = (mx + mn) / 2, d = mx - mn;
+      if (d > 0) {
+        s = d / (1 - Math.abs(2 * l - 1));
+        if (mx === r) h = ((g - b) / d) % 6;
+        else if (mx === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60; if (h < 0) h += 360;
       }
-      for (var lat = 10; lat <= 60; lat += 10) {
-        var y = sy(projY(lat));
-        ctx.moveTo(sx(X_MIN), y);
-        ctx.lineTo(sx(X_MAX), y);
-      }
-      ctx.strokeStyle = 'rgba(130, 175, 225, 0.055)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      return [h, s, l];
+    }
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360; s = clampNum(s, 0, 1); l = clampNum(l, 0, 1);
+      var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+      var r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+      function h2(v) { var n = Math.round((v + m) * 255); n = n < 0 ? 0 : (n > 255 ? 255 : n); var q = n.toString(16); return q.length < 2 ? '0' + q : q; }
+      return '#' + h2(r) + h2(g) + h2(b);
+    }
+    /* Xaritadagi davlat rangi: biroz to‘qroq va yorqinroq (relyef ostida o‘qilishi uchun) */
+    function mapFillColor(hex) {
+      var c = hexToRgb(hex);
+      var hsl = rgbToHsl(c[0] / 255, c[1] / 255, c[2] / 255);
+      var s = Math.min(1, Math.max(hsl[1], hsl[1] * 1.06 + 0.07));
+      var l = clampNum(hsl[2], 0.5, 0.63);
+      return hslToHex(hsl[0], s, l);
     }
 
-    function draw() {
-      if (!cw || !ch) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      /* Okean */
-      var g = ctx.createLinearGradient(0, 0, 0, ch);
-      g.addColorStop(0, '#0b223b');
-      g.addColorStop(0.55, '#081b2f');
-      g.addColorStop(1, '#06121f');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, cw, ch);
-
-      drawGraticule();
-
-      /* Dunyo koordinatalarida */
-      ctx.save();
-      ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.tx, dpr * view.ty);
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-
-      /* Quruqlik */
-      ctx.beginPath();
+    function buildPaths() {
+      landPath = new Path2D();
       for (var li = 0; li < LAND_WORLD.length; li++) {
         var lr = LAND_WORLD[li];
-        ctx.moveTo(lr[0][0], lr[0][1]);
-        for (var lj = 1; lj < lr.length; lj++) ctx.lineTo(lr[lj][0], lr[lj][1]);
-        ctx.closePath();
+        if (!lr.length) continue;
+        landPath.moveTo(lr[0][0], lr[0][1]);
+        for (var lj = 1; lj < lr.length; lj++) landPath.lineTo(lr[lj][0], lr[lj][1]);
+        landPath.closePath();
       }
-      ctx.fillStyle = '#22374f';
-      ctx.fill();
-      ctx.lineWidth = 1.15 / view.scale;
-      ctx.strokeStyle = 'rgba(112, 152, 192, 0.55)';
-      ctx.stroke();
-
-      /* Davlatlar: avval tanlanmaganlari, oxirida tanlangani */
-      var pass, si, st, isSel;
-      for (pass = 0; pass < 2; pass++) {
-        for (si = 0; si < STATES.length; si++) {
-          st = STATES[si];
-          isSel = (selectedState === st.id);
-          if ((pass === 0 && isSel) || (pass === 1 && !isSel)) continue;
-          if (!st._rings || !st._rings.length) continue;
-          ctx.beginPath();
-          for (var ri = 0; ri < st._rings.length; ri++) {
-            var ring = st._rings[ri];
-            ctx.moveTo(ring[0][0], ring[0][1]);
-            for (var pi = 1; pi < ring.length; pi++) ctx.lineTo(ring[pi][0], ring[pi][1]);
-            ctx.closePath();
-          }
-          ctx.fillStyle = hexA(st.color, isSel ? 0.66 : 0.4);
-          ctx.fill();
-          ctx.lineWidth = (isSel ? 2.6 : 1.3) / view.scale;
-          ctx.strokeStyle = hexA(st.color, isSel ? 1 : 0.9);
-          ctx.stroke();
+      statePaths = {};
+      for (var si = 0; si < STATES.length; si++) {
+        var st = STATES[si];
+        var sp = new Path2D();
+        var rings = st._rings || [];
+        for (var ri = 0; ri < rings.length; ri++) {
+          var ring = rings[ri];
+          if (!ring.length) continue;
+          sp.moveTo(ring[0][0], ring[0][1]);
+          for (var pi = 1; pi < ring.length; pi++) sp.lineTo(ring[pi][0], ring[pi][1]);
+          sp.closePath();
         }
+        statePaths[st.id] = sp;
       }
+    }
+
+    terrainImg.onload = function () { terrainReady = true; baseReady = false; draw(); };
+    terrainImg.onerror = function () { terrainReady = false; baseReady = false; draw(); };
+    terrainImg.src = TERRAIN_SRC;
+
+    /* Asosiy xarita qatlami (relyef, davlatlar, chegaralar, daryolar, ko‘llar)
+       bir marta offscreen canvas’ga chiziladi — suringanda tez ishlaydi. */
+    function buildBase() {
+      if (!landPath) buildPaths();
+      var kx = BASE_W / WORLD_W, ky = BASE_H / WORLD_H;
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.globalAlpha = 1;
+      bctx.globalCompositeOperation = 'source-over';
+      bctx.clearRect(0, 0, BASE_W, BASE_H);
+      bctx.lineJoin = 'round';
+      bctx.lineCap = 'round';
+
+      /* Okean */
+      var og = bctx.createLinearGradient(0, 0, 0, BASE_H);
+      og.addColorStop(0, '#174f73');
+      og.addColorStop(0.55, '#103e60');
+      og.addColorStop(1, '#0b2f4c');
+      bctx.fillStyle = og;
+      bctx.fillRect(0, 0, BASE_W, BASE_H);
+
+      bctx.save();
+      bctx.setTransform(kx, 0, 0, ky, -X_MIN * kx, -TOP_Y * ky);
+
+      /* Tabiiy relyef */
+      if (terrainReady) {
+        bctx.imageSmoothingEnabled = true;
+        if ('imageSmoothingQuality' in bctx) bctx.imageSmoothingQuality = 'high';
+        bctx.drawImage(terrainImg, X_MIN, TOP_Y, WORLD_W, WORLD_H);
+      } else {
+        bctx.fillStyle = '#93a46e';
+        bctx.fill(landPath);
+      }
+
+      /* Davlatlar to‘ldirish */
+      var si, st;
+      for (si = 0; si < STATES.length; si++) {
+        st = STATES[si];
+        if (!statePaths[st.id]) continue;
+        bctx.fillStyle = hexA(mapFillColor(st.color), 0.46);
+        bctx.fill(statePaths[st.id]);
+      }
+
+      /* Relyef soyasini davlat ranglari ustida qayta ko‘tarish */
+      if (terrainReady) {
+        bctx.save();
+        bctx.clip(landPath);
+        bctx.globalCompositeOperation = 'soft-light';
+        bctx.globalAlpha = 0.58;
+        bctx.drawImage(terrainImg, X_MIN, TOP_Y, WORLD_W, WORLD_H);
+        bctx.globalAlpha = 1;
+        bctx.globalCompositeOperation = 'source-over';
+        bctx.restore();
+      }
+
+      /* Davlat chegaralari: tashqi qoramtir + ichki rangli chiziq */
+      bctx.save();
+      bctx.strokeStyle = 'rgba(28, 22, 13, 0.80)';
+      bctx.lineWidth = 3.0 / kx;
+      for (si = 0; si < STATES.length; si++) {
+        st = STATES[si];
+        if (statePaths[st.id]) bctx.stroke(statePaths[st.id]);
+      }
+      bctx.lineWidth = 1.1 / kx;
+      for (si = 0; si < STATES.length; si++) {
+        st = STATES[si];
+        if (!statePaths[st.id]) continue;
+        bctx.strokeStyle = hexA(mapFillColor(st.color), 0.92);
+        bctx.stroke(statePaths[st.id]);
+      }
+      /* Quruqlik qirg‘og‘i */
+      bctx.strokeStyle = 'rgba(30, 24, 15, 0.78)';
+      bctx.lineWidth = 1.3 / kx;
+      bctx.stroke(landPath);
+      bctx.restore();
 
       /* Daryolar */
       var rcls, rr, rv, rp, rk, anyR, rw, rcol;
       for (rcls = 0; rcls < 3; rcls++) {
-        ctx.beginPath();
+        bctx.beginPath();
         anyR = false;
         for (rr = 0; rr < RIVERS_WORLD.length; rr++) {
           rv = RIVERS_WORLD[rr];
           if ((rv.rank <= 3 ? 0 : (rv.rank <= 5 ? 1 : 2)) !== rcls) continue;
           rp = rv.pts;
           if (rp.length < 2) continue;
-          ctx.moveTo(rp[0][0], rp[0][1]);
-          for (rk = 1; rk < rp.length; rk++) ctx.lineTo(rp[rk][0], rp[rk][1]);
+          bctx.moveTo(rp[0][0], rp[0][1]);
+          for (rk = 1; rk < rp.length; rk++) bctx.lineTo(rp[rk][0], rp[rk][1]);
           anyR = true;
         }
         if (!anyR) continue;
-        rw = rcls === 0 ? 1.5 : (rcls === 1 ? 1.0 : 0.7);
-        rcol = rcls === 0 ? 'rgba(118, 174, 232, 0.62)' : (rcls === 1 ? 'rgba(108, 162, 220, 0.52)' : 'rgba(100, 152, 210, 0.42)');
-        ctx.lineWidth = rw / view.scale;
-        ctx.strokeStyle = rcol;
-        ctx.stroke();
+        rw = rcls === 0 ? 1.5 : (rcls === 1 ? 1.0 : 0.72);
+        rcol = rcls === 0 ? 'rgba(88, 164, 210, 0.78)' : (rcls === 1 ? 'rgba(80, 152, 198, 0.68)' : 'rgba(72, 142, 188, 0.58)');
+        bctx.lineWidth = rw / kx;
+        bctx.strokeStyle = rcol;
+        bctx.stroke();
       }
 
-      /* Ko'llar */
-      ctx.beginPath();
-      var anyL = false, ll, lk, lm;
+      /* Ko‘llar */
+      var lakePath = new Path2D(), anyL = false, ll, lk, lm;
       for (ll = 0; ll < LAKES_WORLD.length; ll++) {
         lk = LAKES_WORLD[ll].pts;
         if (lk.length < 3) continue;
-        ctx.moveTo(lk[0][0], lk[0][1]);
-        for (lm = 1; lm < lk.length; lm++) ctx.lineTo(lk[lm][0], lk[lm][1]);
-        ctx.closePath();
+        lakePath.moveTo(lk[0][0], lk[0][1]);
+        for (lm = 1; lm < lk.length; lm++) lakePath.lineTo(lk[lm][0], lk[lm][1]);
+        lakePath.closePath();
         anyL = true;
       }
       if (anyL) {
-        ctx.fillStyle = '#0a2138';
-        ctx.fill();
-        ctx.lineWidth = 0.75 / view.scale;
-        ctx.strokeStyle = 'rgba(112, 156, 205, 0.55)';
-        ctx.stroke();
+        bctx.strokeStyle = 'rgba(28, 22, 14, 0.72)';
+        bctx.lineWidth = 2.4 / kx;
+        bctx.stroke(lakePath);
+        bctx.fillStyle = '#1d5b80';
+        bctx.fill(lakePath);
+        bctx.strokeStyle = 'rgba(190, 228, 236, 0.5)';
+        bctx.lineWidth = 0.8 / kx;
+        bctx.stroke(lakePath);
+      }
+      bctx.restore();
+    }
+
+    /* ---------- Chizish ---------- */
+    function draw() {
+      if (!cw || !ch) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      /* Okean (xarita tashqarisidagi chekka) */
+      var g = ctx.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, '#0f3f61');
+      g.addColorStop(0.6, '#0c3352');
+      g.addColorStop(1, '#092640');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, cw, ch);
+
+      if (!baseReady) { buildBase(); baseReady = true; }
+
+      /* Dunyo koordinatalarida */
+      ctx.save();
+      ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.tx, dpr * view.ty);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(baseCanvas, X_MIN, TOP_Y, WORLD_W, WORLD_H);
+
+      /* Tanlangan davlat */
+      if (selectedState && statePaths[selectedState]) {
+        var selSt = stateById[selectedState];
+        if (selSt) {
+          var sp = statePaths[selectedState];
+          ctx.save();
+          ctx.fillStyle = hexA(mapFillColor(selSt.color), 0.20);
+          ctx.fill(sp);
+          ctx.strokeStyle = 'rgba(255, 224, 136, 0.38)';
+          ctx.lineWidth = 7.5 / view.scale;
+          ctx.stroke(sp);
+          ctx.strokeStyle = 'rgba(255, 247, 214, 0.96)';
+          ctx.lineWidth = 2.1 / view.scale;
+          ctx.stroke(sp);
+          ctx.restore();
+        }
       }
       ctx.restore();
 
-      /* Vinyetka */
-      var vg = ctx.createRadialGradient(cw / 2, ch * 0.45, Math.min(cw, ch) * 0.25, cw / 2, ch * 0.45, Math.max(cw, ch) * 0.8);
+      /* Yengil vinyetka */
+      var vg = ctx.createRadialGradient(cw / 2, ch * 0.45, Math.min(cw, ch) * 0.3, cw / 2, ch * 0.45, Math.max(cw, ch) * 0.82);
       vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, 'rgba(0,0,0,0.44)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.30)');
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, cw, ch);
 
@@ -422,7 +542,7 @@
     function drawLabels() {
       var placed = [];
       function overlap(a, b) {
-        return a.x0 < b.x1 + 4 && a.x1 > b.x0 - 4 && a.y0 < b.y1 + 3 && a.y1 > b.y0 - 3;
+        return a.x0 < b.x1 + 4 && a.x1 > b.x0 - 4 && a.y0 < b.y1 + 2 && a.y1 > b.y0 - 2;
       }
       function fitsCanvas(r) {
         return r.x0 >= 2 && r.x1 <= cw - 2 && r.y0 >= 1 && r.y1 <= ch - 1;
@@ -433,26 +553,197 @@
         placed.push(r);
         return true;
       }
+      function drawOutlined(text, x, y, fill, stroke, lw) {
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = stroke;
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = fill;
+        ctx.fillText(text, x, y);
+      }
+      var fitS = fitAllScale();
+      var zoomRel = view.scale / fitS;
+      var iconScale = clampNum(0.78 + (zoomRel - 1) * 0.22, 0.78, 1.35);
+      var hasTracking = ('letterSpacing' in ctx);
+      function setSerifFont(fs) {
+        ctx.font = '700 ' + fs.toFixed(1) + 'px ' + FONT_SERIF;
+        if (hasTracking) ctx.letterSpacing = (fs * 0.05).toFixed(1) + 'px';
+      }
 
-      /* Shahar nomini joylash: o‘ng, chap, tepa, past variantlari */
+      /* ---------- Shahar belgilari ---------- */
+      function drawCapitalIcon(x, y, s, isSel) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.beginPath();
+        ctx.ellipse(0, 6.6, 8.2, 2.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(12, 20, 18, 0.30)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-7.4, 6.2);
+        ctx.lineTo(-7.4, -3.2);
+        ctx.lineTo(-5.8, -3.2);
+        ctx.lineTo(-5.8, -5.8);
+        ctx.lineTo(-3.6, -5.8);
+        ctx.lineTo(-3.6, -3.2);
+        ctx.lineTo(-1.9, -3.2);
+        ctx.lineTo(-1.9, -8.6);
+        ctx.lineTo(1.9, -8.6);
+        ctx.lineTo(1.9, -3.2);
+        ctx.lineTo(3.6, -3.2);
+        ctx.lineTo(3.6, -5.8);
+        ctx.lineTo(5.8, -5.8);
+        ctx.lineTo(5.8, -3.2);
+        ctx.lineTo(7.4, -3.2);
+        ctx.lineTo(7.4, 6.2);
+        ctx.closePath();
+        ctx.fillStyle = isSel ? '#7c5a16' : '#143c45';
+        ctx.fill();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 1.55;
+        ctx.strokeStyle = isSel ? '#ffe9a0' : 'rgba(255, 244, 212, 0.94)';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-2.0, 6.2);
+        ctx.lineTo(-2.0, 1.7);
+        ctx.quadraticCurveTo(0, -1.2, 2.0, 1.7);
+        ctx.lineTo(2.0, 6.2);
+        ctx.closePath();
+        ctx.fillStyle = isSel ? '#fff3c4' : '#f8d27c';
+        ctx.fill();
+        ctx.restore();
+      }
+      function drawCityDot(x, y, r, isSel) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isSel ? '#ffe38a' : '#fff3d6';
+        ctx.fill();
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = 'rgba(34, 24, 12, 0.92)';
+        ctx.stroke();
+      }
+
+      /* ---------- Davlat nomlari ---------- */
+      function wrapStateName(name, maxW, fs) {
+        setSerifFont(fs);
+        var words = name.toUpperCase().split(/\s+/);
+        if (!words.length) return [''];
+        var lines = [], cur = words[0];
+        for (var i = 1; i < words.length; i++) {
+          var test = cur + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxW) cur = test;
+          else { lines.push(cur); cur = words[i]; }
+        }
+        lines.push(cur);
+        if (lines.length > 2) {
+          var mid = Math.ceil(words.length / 2);
+          lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+        }
+        return lines;
+      }
+      function stateLabelInfo(st) {
+        if (!st._bbox) return null;
+        var x0 = sx(st._bbox.x0), y0 = sy(st._bbox.y0), x1 = sx(st._bbox.x1), y1 = sy(st._bbox.y1);
+        if (x1 < -80 || x0 > cw + 80 || y1 < -40 || y0 > ch + 40) return null;
+        var bw = x1 - x0, bh = y1 - y0;
+        var area = Math.max(0, bw) * Math.max(0, bh);
+        var isSel = (st.id === selectedState);
+        if (area < (isSel ? 80 : 260)) return null;
+        var x = sx(st._label[0]), y = sy(st._label[1]);
+        if (x < -40 || x > cw + 40 || y < -20 || y > ch + 20) return null;
+        var maxW = Math.max(44, bw * 0.9);
+        var fs = clampNum(Math.sqrt(area) * 0.17, 8.5, 16);
+        var lines = wrapStateName(st.name, maxW, fs);
+        var maxLine = 0, j;
+        for (j = 0; j < lines.length; j++) maxLine = Math.max(maxLine, ctx.measureText(lines[j]).width);
+        if (maxLine > maxW) {
+          fs = Math.max(6.5, fs * maxW / maxLine);
+          lines = wrapStateName(st.name, maxW, fs);
+        }
+        if (fs < 8 && !isSel) return null;
+        var lh = fs * 1.08;
+        var totalH = (lines.length - 1) * lh;
+        var maxWidth = 0;
+        for (j = 0; j < lines.length; j++) maxWidth = Math.max(maxWidth, ctx.measureText(lines[j]).width);
+        if (hasTracking) ctx.letterSpacing = '0px';
+        return { st: st, x: x, y: y, fs: fs, lines: lines, lh: lh, totalH: totalH, maxW: maxWidth, area: area };
+      }
+      function drawStateLabel(info, isSel) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        setSerifFont(info.fs);
+        var y0 = info.y - info.totalH / 2;
+        for (var i = 0; i < info.lines.length; i++) {
+          drawOutlined(info.lines[i], info.x, y0 + i * info.lh,
+            isSel ? '#ffe38a' : 'rgba(255, 247, 224, 0.94)',
+            isSel ? 'rgba(36, 22, 6, 0.94)' : 'rgba(32, 24, 13, 0.78)',
+            Math.max(2.6, info.fs * 0.27));
+        }
+        if (hasTracking) ctx.letterSpacing = '0px';
+      }
+      function stateLabelRect(info) {
+        return {
+          x0: info.x - info.maxW / 2 - 3,
+          x1: info.x + info.maxW / 2 + 3,
+          y0: info.y - info.totalH / 2 - info.fs * 0.62,
+          y1: info.y + info.totalH / 2 + info.fs * 0.62
+        };
+      }
+
+      /* ---------- Suv nomlari ---------- */
+      var WATER_LABELS = [
+        { n: 'Kaspiy dengizi', lon: 50.6, lat: 41.4, min: 0.75, s: 11.5 },
+        { n: 'Qora dengiz', lon: 34.4, lat: 43.2, min: 0.75, s: 11.5 },
+        { n: 'O‘rta dengiz', lon: 18.8, lat: 34.5, min: 0.75, s: 11.5 },
+        { n: 'Qizil dengiz', lon: 38.2, lat: 20.8, min: 1.35, s: 10 },
+        { n: 'Fors qo‘ltig‘i', lon: 51.4, lat: 26.7, min: 1.35, s: 10 },
+        { n: 'Arab dengizi', lon: 64.2, lat: 15.6, min: 0.95, s: 10.5 },
+        { n: 'Bengal qo‘ltig‘i', lon: 88.8, lat: 15.2, min: 0.95, s: 10.5 },
+        { n: 'Hind okeani', lon: 76.5, lat: 7.4, min: 0.75, s: 11.5 },
+        { n: 'Baykal', lon: 108.2, lat: 53.6, min: 1.9, s: 9.5 },
+        { n: 'Bolxash', lon: 74.6, lat: 46.85, min: 1.9, s: 9.5 },
+        { n: 'Ladoga', lon: 31.4, lat: 60.9, min: 2.1, s: 9 },
+        { n: 'Onega', lon: 35.6, lat: 61.7, min: 2.1, s: 9 },
+        { n: 'Orol dengizi', lon: 59.6, lat: 45.0, min: 1.55, s: 9.5 },
+        { n: 'Issiqko‘l', lon: 77.25, lat: 42.45, min: 2.0, s: 9 },
+        { n: 'Urmiya', lon: 45.3, lat: 37.7, min: 2.3, s: 8.5 }
+      ];
+      function placeWaterLabels() {
+        for (var wi = 0; wi < WATER_LABELS.length; wi++) {
+          var wl = WATER_LABELS[wi];
+          if (zoomRel < wl.min) continue;
+          var wx = sx(wl.lon), wy = sy(projY(wl.lat));
+          if (wx < -40 || wx > cw + 40 || wy < -20 || wy > ch + 20) continue;
+          var wfs = Math.round(wl.s * clampNum(0.82 + zoomRel * 0.13, 0.9, 1.35) * 10) / 10;
+          ctx.font = 'italic 600 ' + wfs + 'px ' + FONT_SERIF;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          var ww = ctx.measureText(wl.n).width;
+          var wr = { x0: wx - ww / 2 - 3, x1: wx + ww / 2 + 3, y0: wy - wfs * 0.7, y1: wy + wfs * 0.7 };
+          if (!reserve(wr)) continue;
+          drawOutlined(wl.n, wx, wy, 'rgba(198, 232, 246, 0.82)', 'rgba(8, 32, 52, 0.58)', 2.6);
+        }
+      }
+
+      /* ---------- Shahar nomlari ---------- */
       function placeCityLabel(d, isSel) {
         var label = shortName(d.c.name);
         var isCap = !!d.c.capital;
-        var fs = isCap ? 12 : 11;
-        ctx.font = (isCap || isSel ? '700 ' : '500 ') + fs + 'px ' + FONT_SANS;
+        var fs = isCap ? 12.5 : 11.2;
+        ctx.font = (isCap || isSel ? '700 ' : '600 ') + fs + 'px ' + FONT_SANS;
         var tw = ctx.measureText(label).width;
-        var gap = isCap ? 10 : 7;
+        var gap = isCap ? 10.5 * iconScale : 8;
         var cands = [
           { x: d.x + gap, y: d.y + 0.5, align: 'left' },
           { x: d.x - gap, y: d.y + 0.5, align: 'right' },
-          { x: d.x, y: d.y - gap - 3, align: 'center' },
-          { x: d.x, y: d.y + gap + 4, align: 'center' }
+          { x: d.x, y: d.y - gap - 4, align: 'center' },
+          { x: d.x, y: d.y + gap + 5, align: 'center' }
         ];
         var chosen = null;
         for (var i = 0; i < cands.length; i++) {
           var cd = cands[i];
           var r0 = cd.align === 'left' ? cd.x - 1 : (cd.align === 'right' ? cd.x - tw - 3 : cd.x - tw / 2 - 2);
-          var rc = { x0: r0, x1: r0 + tw + 5, y0: cd.y - 9, y1: cd.y + 9 };
+          var rc = { x0: r0, x1: r0 + tw + 5, y0: cd.y - 9.5, y1: cd.y + 9.5 };
           if (isSel) {
             if (fitsCanvas(rc)) { chosen = cd; break; }
           } else if (reserve(rc)) {
@@ -465,124 +756,73 @@
         }
         ctx.textAlign = chosen.align;
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = 3.2;
-        ctx.strokeStyle = 'rgba(6, 16, 29, 0.88)';
-        ctx.strokeText(label, chosen.x, chosen.y);
-        ctx.fillStyle = isSel ? '#ffe6a6' : (isCap ? '#f8edd4' : 'rgba(228, 236, 246, 0.9)');
-        ctx.fillText(label, chosen.x, chosen.y);
+        drawOutlined(label, chosen.x, chosen.y,
+          isSel ? '#ffe17c' : (isCap ? '#fff4da' : '#f8eed8'),
+          'rgba(30, 22, 12, 0.90)',
+          isSel ? 3.8 : 3.3);
       }
 
-      /* Suv nomlari (dengizlar, yirik ko'llar) */
-      var WATER_LABELS = [
-        { n: 'Kaspiy dengizi', lon: 50.6, lat: 41.4, min: 0, s: 11 },
-        { n: 'Qora dengiz', lon: 34.4, lat: 43.2, min: 0, s: 11 },
-        { n: 'O‘rta dengiz', lon: 18.8, lat: 34.5, min: 0, s: 11 },
-        { n: 'Qizil dengiz', lon: 38.2, lat: 20.8, min: 2.2, s: 9.5 },
-        { n: 'Fors qo‘ltig‘i', lon: 51.4, lat: 26.7, min: 2.2, s: 9.5 },
-        { n: 'Arab dengizi', lon: 64.2, lat: 15.6, min: 0.9, s: 10.5 },
-        { n: 'Bengal qo‘ltig‘i', lon: 88.8, lat: 15.2, min: 0.9, s: 10.5 },
-        { n: 'Hind okeani', lon: 76.5, lat: 7.4, min: 0, s: 11 },
-        { n: 'Baykal', lon: 108.2, lat: 53.6, min: 3.2, s: 9.5 },
-        { n: 'Bolxash', lon: 74.6, lat: 46.85, min: 3.2, s: 9.5 },
-        { n: 'Ladoga', lon: 31.4, lat: 60.9, min: 3.4, s: 9 },
-        { n: 'Onega', lon: 35.6, lat: 61.7, min: 3.4, s: 9 },
-        { n: 'Orol dengizi', lon: 59.6, lat: 45.0, min: 2.4, s: 9 },
-        { n: 'Issiqko‘l', lon: 77.25, lat: 42.45, min: 3.2, s: 9 },
-        { n: 'Urmiya', lon: 45.3, lat: 37.7, min: 3.6, s: 8.5 }
-      ];
-      function placeWaterLabels() {
-        var fsBase = fitAllScale();
-        for (var wi = 0; wi < WATER_LABELS.length; wi++) {
-          var wl = WATER_LABELS[wi];
-          if (view.scale < fsBase * wl.min) continue;
-          var wx = sx(wl.lon), wy = sy(projY(wl.lat));
-          if (wx < -40 || wx > cw + 40 || wy < -20 || wy > ch + 20) continue;
-          ctx.font = 'italic 600 ' + wl.s + 'px ' + FONT_SERIF;
-          var ww = ctx.measureText(wl.n).width;
-          var wr = { x0: wx - ww / 2 - 3, x1: wx + ww / 2 + 3, y0: wy - 8, y1: wy + 8 };
-          if (!reserve(wr)) continue;
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = 'rgba(6, 16, 29, 0.72)';
-          ctx.strokeText(wl.n, wx, wy);
-          ctx.fillStyle = 'rgba(142, 188, 232, 0.78)';
-          ctx.fillText(wl.n, wx, wy);
-        }
-      }
-
-      /* Davlat nomlari (poytaxtlardan keyin, bo‘sh joyga) */
-      function placeStateLabels() {
-        if (view.scale < 3.2) return;
-        ctx.font = '600 10px ' + FONT_SERIF;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (var i = 0; i < STATES.length; i++) {
-          var st = STATES[i];
-          if (!st._bbox) continue;
-          var x = sx(st._label[0]), y = sy(st._label[1]);
-          if (x < -60 || x > cw + 60 || y < -20 || y > ch + 20) continue;
-          var text = st.name.toUpperCase();
-          var w = ctx.measureText(text).width;
-          var rect = { x0: x - w / 2 - 2, x1: x + w / 2 + 2, y0: y - 8, y1: y + 8 };
-          if (!reserve(rect)) continue;
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(6, 16, 29, 0.72)';
-          ctx.strokeText(text, x, y);
-          ctx.fillStyle = 'rgba(238, 229, 208, 0.72)';
-          ctx.fillText(text, x, y);
-        }
-      }
-
-      /* Shahar nuqtalari */
-      var dotR = Math.max(2.2, Math.min(4.4, 2.0 + (view.scale - 2.4) * 0.22));
-      var dotMaxPri = view.scale >= 4.6 ? 3 : (view.scale >= 3.1 ? 2 : 1);
+      /* ---------- Ko‘rinadigan shaharlar ---------- */
+      var dotMaxPri = zoomRel >= 2.45 ? 3 : (zoomRel >= 1.45 ? 2 : 1);
+      var maxPri = zoomRel >= 2.95 ? 3 : (zoomRel >= 1.5 ? 2 : 1);
+      var dotR = clampNum(1.9 + zoomRel * 0.55, 2.2, 3.8);
       var dots = [];
       for (var ci = 0; ci < CITIES.length; ci++) {
         var c = CITIES[ci];
         var cx = sx(c._x), cy = sy(c._y);
-        if (cx < -12 || cx > cw + 12 || cy < -12 || cy > ch + 12) continue;
+        if (cx < -14 || cx > cw + 14 || cy < -14 || cy > ch + 14) continue;
         dots.push({ c: c, x: cx, y: cy });
       }
 
+      /* 1. Belgilar (maydonchalar) */
       for (var di = 0; di < dots.length; di++) {
         var d0 = dots[di];
         var isSel0 = (d0.c.id === selectedCity);
         if ((d0.c.pri || 2) > dotMaxPri && !isSel0) continue;
-        if (d0.c.capital) {
-          drawSpark(ctx, d0.x, d0.y, 6.8);
-          ctx.fillStyle = '#f4cf6f';
-          ctx.fill();
-          ctx.lineWidth = 1.3;
-          ctx.strokeStyle = 'rgba(8, 17, 29, 0.92)';
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(d0.x, d0.y, dotR, 0, Math.PI * 2);
-          ctx.fillStyle = '#f3ead6';
-          ctx.fill();
-          ctx.lineWidth = 1.2;
-          ctx.strokeStyle = 'rgba(8, 17, 29, 0.92)';
-          ctx.stroke();
-        }
+        if (d0.c.capital) drawCapitalIcon(d0.x, d0.y, iconScale, isSel0);
+        else drawCityDot(d0.x, d0.y, dotR, isSel0);
       }
 
       /* Tanlangan shahar halqasi */
       var selC = selectedCity && cityById[selectedCity];
       if (selC) {
         var px = sx(selC._x), py = sy(selC._y);
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(px, py, 11, 0, Math.PI * 2);
-        ctx.strokeStyle = '#f4cf6f';
-        ctx.lineWidth = 2;
+        ctx.arc(px, py, 22 * iconScale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 214, 96, 0.14)';
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(255, 222, 128, 0.48)';
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(px, py, 17, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(244, 207, 111, 0.38)';
-        ctx.lineWidth = 1.2;
+        ctx.arc(px, py, 13 * iconScale, 0, Math.PI * 2);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#ffe17c';
         ctx.stroke();
+        ctx.restore();
       }
 
-      /* Nomlar: 1) poytaxtlar, 2) davlatlar, 3) boshqa shaharlar */
-      var maxPri = view.scale >= 7.5 ? 3 : (view.scale >= 4.6 ? 2 : 1);
+      /* 2. Davlat nomlari (kattasidan boshlab) */
+      var stateInfos = [];
+      for (var si = 0; si < STATES.length; si++) {
+        var inf = stateLabelInfo(STATES[si]);
+        if (inf) stateInfos.push(inf);
+      }
+      stateInfos.sort(function (a, b) { return b.area - a.area; });
+      var selStateInfo = null;
+      for (var sInfo = 0; sInfo < stateInfos.length; sInfo++) {
+        var info = stateInfos[sInfo];
+        if (info.st.id === selectedState) { selStateInfo = info; continue; }
+        if (!reserve(stateLabelRect(info))) continue;
+        drawStateLabel(info, false);
+      }
+      if (selStateInfo) {
+        placed.push(stateLabelRect(selStateInfo));
+        drawStateLabel(selStateInfo, true);
+      }
+
+      /* 3. Poytaxt nomlari */
       dots.sort(function (a, b) {
         var da = (a.c.pri || 2) * 2 + (a.c.capital ? 0 : 1);
         var db = (b.c.pri || 2) * 2 + (b.c.capital ? 0 : 1);
@@ -595,8 +835,11 @@
         if ((d.c.pri || 2) > maxPri && d.c.id !== selectedCity) continue;
         placeCityLabel(d, d.c.id === selectedCity);
       }
+
+      /* 4. Suv nomlari */
       placeWaterLabels();
-      placeStateLabels();
+
+      /* 5. Boshqa shaharlar */
       for (k = 0; k < dots.length; k++) {
         d = dots[k];
         if (d.c.capital) continue;
