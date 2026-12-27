@@ -1,6 +1,6 @@
 # 1360 — Tarix xaritasi
 
-O‘rta asrlar tarixiga bag‘ishlangan **oflayn Android ilova**: 1360-yildagi davlatlar, ularning hukmdorlari, bayroqlari, poytaxtlari, shaharlari va o‘sha davr xaritasi. Yangi **Skillar** bo‘limida Amir Temur o‘yinidagi qahramon asosida yaratilgan 8 ta personaj, ularning turli kiyimlari va skillari taqdim etilgan.
+O‘rta asrlar tarixiga bag‘ishlangan **oflayn Android ilova**: 1360-yildagi davlatlar, ularning hukmdorlari, bayroqlari, poytaxtlari, shaharlari va o‘sha davr xaritasi. **Skillar** bo‘limida 41 ta davlat poytaxtining haqiqiy hukmdori — har biri o‘z xalqining etnik qiyofasi, bosh kiyimi, libosi, quroli va mahorati bilan, shuningdek Amir Temur o‘yinidagi qahramon asosidagi 8 ta personaj taqdim etilgan.
 
 ## 📲 APK yuklab olish
 
@@ -25,16 +25,16 @@ Barcha versiyalar: [Releases](https://github.com/nurrbbk65-web/O-yin-skill/relea
 - **Davlatlar** — xaritadagi hududga yoki bayroqqa bosganda: katta bayroq, hukmdor, poytaxt, tavsif, bayroq manbasi va shaharlari ro‘yxati.
 - **Bayroqlar** — 41 davlatning bayrog‘i; davlat, hukmdor yoki hudud bo‘yicha qidirish va filtrlash.
 - **Shaharlar ro‘yxati** — 112 shahar; nom, davlat yoki hukmdor bo‘yicha qidirish.
-- **Skillar** — 8 ta personaj (Sohibqiron, Jangchi, Bahodir, Suvoriy, Hukmdor, Mergan, Tungi qo‘riqchi, Elchi) turli kiyimlarda; har birining rasmi, kiyimi, quroli va o‘ziga xos mahorati (skili) bor. Kartani bosganda katta rasm va batafsil ma’lumot ochiladi.
+- **Skillar** — ikki bo‘lim: **Hukmdorlar** (41 ta) va **Qahramonlar** (8 ta). Hukmdorlar 1360-yildagi har bir davlat poytaxtining haqiqiy hukmdori: o‘z xalqining etnik qiyofasi, bosh kiyimi, libosi, quroli va mahorati bilan tasvirlangan (Mo‘g‘uliston, Chag‘atoy, Oltin O‘rda va Yuan hukmdorlari qisiq ko‘zli, to‘q sarg‘ish terili; Fors, arab, mamluk, turk, yunon, gruzin, yevropalik, hind, berber hukmdorlari va ayol qirolicha Joanna I o‘z qiyofasida). Qahramonlar (Sohibqiron, Jangchi, Bahodir, Suvoriy, Hukmdor, Mergan, Tungi qo‘riqchi, Elchi) turli kiyimlarda. Har birining rasmi, kiyimi, quroli va skili bor; kartani bosganda katta rasm va batafsil ma’lumot ochiladi. Hudud bo‘yicha filtr mavjud. Davlat yoki poytaxt oynasidagi «Hukmdor portreti» tugmasi ham hukmdor kartasini ochadi.
 - **Davr** — 1360-yilning asosiy voqealari, ilova haqida ma’lumot va manbalar.
 
 ## Ma’lumotlar
 
-- 41 davlat, 112 shahar (41 poytaxt), 9 asosiy voqea, 5 manba, 8 ta personaj (Skillar).
+- 41 davlat, 112 shahar (41 poytaxt), 9 asosiy voqea, 5 manba, 49 ta personaj (41 hukmdor + 8 qahramon, Skillar bo‘limida).
 - Hukmdorlar va yillar: XIV asr davlat rahbarlari ro‘yxatlari (Wikipedia) va tegishli maqolalar asosida.
 - Bayroqlar: Kataloniya atlasi (1375), Dulcert (1339) va Soler portolanlari hamda XIV asr geraldikasi asosidagi **badiiy rekonstruksiyalar**. 1360-yilda aksariyat davlatlarda hozirgidek yagona rasmiy davlat bayrog‘i bo‘lmagan.
 - Xarita chegaralari soddalashtirilgan va taxminiy; quruqlik konturlari, ko‘llar va daryolar Natural Earth (10m), davlat chegaralari esa Natural Earth admin-1 viloyatlari asosida qurilgan (`map-work/`).
-- Skillar bo‘limidagi personajlar — Amir Temur o‘yinidagi qahramon (feruza libos, oltin zirh, toj-dubulga) uslubidagi **badiiy tasvirlar**; turli kiyimlar mualliflik fantaziyasi asosida yaratilgan.
+- Skillar bo‘limidagi hukmdorlar — 1360-yildagi tarixiy shaxslarning etnik qiyofasi, davr bosh kiyimi, libosi va quroli asosidagi **badiiy rekonstruksiyalar** (SVG); qahramonlar esa Amir Temur o‘yinidagi qahramon (feruza libos, oltin zirh, toj-dubulga) uslubidagi tasvirlar, turli kiyimlar mualliflik fantaziyasi asosida yaratilgan.
 
 ## Texnologiyalar
 
@@ -52,7 +52,7 @@ www/                    Ilovaning veb qismi (Capacitor webDir)
   js/rivers.js          Daryolar (Natural Earth 10m)
   js/data.js            Davlatlar, shaharlar, voqealar, manbalar
   js/flags.js           43 ta SVG bayroq konstruktori
-  js/heroes.js          Skillar: 8 ta personaj rasmlari (SVG) va ma’lumotlari
+  js/heroes.js          Skillar: 41 hukmdor + 8 qahramon rasmlari (SVG) va ma’lumotlari
   js/app.js             Xarita, interfeys, qidiruv, oynalar
 resources/src/          Icon va splash ekranlarining SVG manbalari + build.sh
 resources/android/      Android res/ uchun tayyor PNG va XML fayllar
@@ -86,8 +86,8 @@ Talablar: Node.js 20+, JDK 17, Android SDK (yoki GitHub Actions).
 ## Versiya chiqarish
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 `v*` tegi yuborilganda GitHub Actions APK yig‘ib, GitHub Release’ga `Tarix-1360.apk` faylini joylaydi. `main` tarmog‘iga har bir push’da CI yangi APK’ni `apk/Tarix-1360.apk` sifatida repoga ham saqlaydi (bot commiti qayta yig‘ilishni boshlamaydi, shuning uchun tegni `main`ning istalgan commitiga qo‘yish mumkin).

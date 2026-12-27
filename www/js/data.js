@@ -5,7 +5,7 @@
   window.APP_INFO = {
     "title": "1360",
     "subtitle": "Tarix xaritasi",
-    "version": "1.2.0"
+    "version": "1.3.0"
   };
 
   window.REGIONS = [

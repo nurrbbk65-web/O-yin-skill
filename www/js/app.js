@@ -16,6 +16,10 @@
   var getHeroSvg = window.getHeroSvg || function () { return ''; };
   var HEROES = window.HEROES || [];
   var HERO_BY_ID = window.HERO_BY_ID || {};
+  var getRulerSvg = window.getRulerSvg || function () { return ''; };
+  var RULERS = window.RULERS || [];
+  var RULER_BY_STATE = window.RULER_BY_STATE || {};
+  var RULER_BY_ID = window.RULER_BY_ID || {};
 
   var stateById = {};
   var cityById = {};
@@ -774,7 +778,9 @@
     flagQuery: '',
     cityRegion: 'all',
     cityQuery: '',
-    cityState: null
+    cityState: null,
+    heroMode: 'rulers',
+    rulerRegion: 'all'
   };
   var overlay = $('#sheetOverlay');
   var sheet = $('#citySheet');
@@ -782,6 +788,7 @@
   var currentSheetCity = null;
   var currentModalState = null;
   var currentModalHero = null;
+  var currentModalRuler = null;
   var overlayHistory = false;
 
   /* ---------- Chips ---------- */
@@ -902,21 +909,40 @@
     }).join('');
   }
 
-  /* ---------- Skillar (personajlar) ---------- */
+  /* ---------- Skillar (hukmdorlar va qahramonlar) ---------- */
+  function rulerCardHtml(r) {
+    return '<button type="button" class="hero-card ruler-card" data-ruler="' + esc(r.stateId) + '" style="--hc:' + esc(r.color || '#e2b13c') + '">' +
+      '<div class="hero-frame">' + getRulerSvg(r.id) + '</div>' +
+      '<div class="hc-name">' + esc(r.name) + '</div>' +
+      '<div class="hc-alt">' + esc(r.state) + ' · ' + esc(r.capital) + '</div>' +
+      '<div class="hc-outfit">' + esc(r.years) + '</div>' +
+      '<div class="hc-skill"><span class="hc-skill-dot"></span>' + esc(r.skill) + '</div>' +
+      '</button>';
+  }
+
   function renderHeroes() {
     var grid = $('#heroGrid');
     if (!grid) return;
     var countEl = $('#heroCount');
-    if (countEl) countEl.textContent = HEROES.length + ' ta personaj · turli kiyimlar va skillar';
-    grid.innerHTML = HEROES.map(function (h) {
-      return '<button type="button" class="hero-card" data-hero="' + esc(h.id) + '" style="--hc:' + esc(h.color || '#e2b13c') + '">' +
-        '<div class="hero-frame">' + getHeroSvg(h.id) + '</div>' +
-        '<div class="hc-name">' + esc(h.name) + '</div>' +
-        '<div class="hc-alt">' + esc(h.alt || '') + '</div>' +
-        '<div class="hc-outfit">' + esc(h.outfit) + '</div>' +
-        '<div class="hc-skill"><span class="hc-skill-dot"></span>' + esc(h.skill) + '</div>' +
-        '</button>';
-    }).join('');
+    var chips = $('#rulerChips');
+    var showRulers = ui.heroMode !== 'heroes';
+    if (chips) chips.classList.toggle('hidden', !showRulers);
+    if (showRulers) {
+      var list = RULERS.filter(function (r) { return ui.rulerRegion === 'all' || r.region === ui.rulerRegion; });
+      if (countEl) countEl.textContent = list.length + ' ta hukmdor · 1360-yilgi poytaxtlar';
+      grid.innerHTML = list.map(rulerCardHtml).join('');
+    } else {
+      if (countEl) countEl.textContent = HEROES.length + ' ta qahramon · turli kiyimlar va skillar';
+      grid.innerHTML = HEROES.map(function (h) {
+        return '<button type="button" class="hero-card" data-hero="' + esc(h.id) + '" style="--hc:' + esc(h.color || '#e2b13c') + '">' +
+          '<div class="hero-frame">' + getHeroSvg(h.id) + '</div>' +
+          '<div class="hc-name">' + esc(h.name) + '</div>' +
+          '<div class="hc-alt">' + esc(h.alt || '') + '</div>' +
+          '<div class="hc-outfit">' + esc(h.outfit) + '</div>' +
+          '<div class="hc-skill"><span class="hc-skill-dot"></span>' + esc(h.skill) + '</div>' +
+          '</button>';
+      }).join('');
+    }
   }
 
   /* ---------- Davr bo‘limi ---------- */
@@ -924,7 +950,7 @@
     var stats = [
       { b: String(STATES.length), s: 'davlat' },
       { b: String(CITIES.length), s: 'shahar' },
-      { b: String(HEROES.length), s: 'personaj' },
+      { b: String(RULERS.length + HEROES.length), s: 'personaj' },
       { b: '100%', s: 'oflayn' }
     ];
     $('#eraStats').innerHTML = stats.map(function (x) {
@@ -966,6 +992,7 @@
     currentSheetCity = null;
     currentModalState = null;
     currentModalHero = null;
+    currentModalRuler = null;
     syncOverlay();
     if (skipHistory !== true && overlayHistory) {
       overlayHistory = false;
@@ -992,6 +1019,7 @@
     currentSheetCity = id;
     currentModalState = null;
     currentModalHero = null;
+    currentModalRuler = null;
     pushOverlayHistory();
     modal.classList.add('hidden');
     MapView.hideHint();
@@ -1015,6 +1043,7 @@
       (c.desc ? '<p class="sheet-desc">' + esc(c.desc) + '</p>' : '') +
       (flagNote ? '<div class="flag-note">Bayroq: ' + esc(flagNote) + '</div>' : '') +
       '<div class="sheet-actions">' +
+        (c.capital ? '<button type="button" class="btn" data-act="city-ruler">Hukmdor portreti</button>' : '') +
         '<button type="button" class="btn" data-act="state">Davlat haqida</button>' +
         '<button type="button" class="btn btn-primary" data-act="locate">Xaritada ko‘rish</button>' +
       '</div>';
@@ -1029,6 +1058,7 @@
     currentModalState = id;
     currentSheetCity = null;
     currentModalHero = null;
+    currentModalRuler = null;
     pushOverlayHistory();
     sheet.classList.add('hidden');
     MapView.hideHint();
@@ -1051,7 +1081,8 @@
       (st.desc ? '<p class="sheet-desc">' + esc(st.desc) + '</p>' : '') +
       (st.flagNote ? '<div class="flag-note">Bayroq: ' + esc(st.flagNote) + '</div>' : '') +
       '<div class="sheet-actions">' +
-        '<button type="button" class="btn btn-primary" data-act="locate">Xaritada ko‘rish</button>' +
+        (RULER_BY_STATE[id] ? '<button type="button" class="btn btn-primary" data-act="state-ruler">Hukmdor portreti</button>' : '') +
+        '<button type="button" class="btn" data-act="locate">Xaritada ko‘rish</button>' +
         (cityCount ? '<button type="button" class="btn" data-act="cities">Shaharlari (' + cityCount + ')</button>' : '') +
       '</div>';
     modal.scrollTop = 0;
@@ -1064,6 +1095,7 @@
     if (!h) return;
     currentModalHero = id;
     currentModalState = null;
+    currentModalRuler = null;
     currentSheetCity = null;
     pushOverlayHistory();
     sheet.classList.add('hidden');
@@ -1083,6 +1115,47 @@
       '</div>' +
       '<p class="sheet-desc">' + esc(h.desc) + '</p>' +
       '<div class="sheet-actions">' +
+        '<button type="button" class="btn btn-primary" data-act="close">Yopish</button>' +
+      '</div>';
+    modal.scrollTop = 0;
+    modal.classList.remove('hidden');
+    syncOverlay();
+  }
+
+  function openRuler(id) {
+    var r = RULER_BY_ID[id] || RULER_BY_STATE[id];
+    if (!r) return;
+    currentModalRuler = r.stateId;
+    currentModalState = null;
+    currentModalHero = null;
+    currentSheetCity = null;
+    pushOverlayHistory();
+    sheet.classList.add('hidden');
+    MapView.hideHint();
+    var accent = r.color || '#e2b13c';
+    modal.innerHTML =
+      '<button type="button" class="modal-close" data-act="close" aria-label="Yopish">×</button>' +
+      '<div class="hero-frame hero-modal-frame ruler-modal-frame" style="--hc:' + esc(accent) + '">' + getRulerSvg(r.id) + '</div>' +
+      '<h2>' + esc(r.name) + '</h2>' +
+      '<div class="alt">' + esc(r.state) + ' · poytaxt ' + esc(r.capital) + '</div>' +
+      '<div class="badges">' +
+        '<span class="badge">Hukmronlik: ' + esc(r.years) + '</span>' +
+        '<span class="badge">' + esc(REGION_NAMES[r.region] || '') + '</span>' +
+        '<span class="badge">' + esc(r.outfit) + '</span>' +
+      '</div>' +
+      '<div class="sheet-rows">' +
+        rowHtml('Hukmdor', esc(r.name)) +
+        rowHtml('Davlat', '<span class="state-dot" style="background:' + esc(accent) + ';margin-right:6px"></span>' + esc(r.state)) +
+        rowHtml('Poytaxt', esc(r.capital)) +
+        rowHtml('Qurol', esc(r.weapon)) +
+      '</div>' +
+      '<div class="skill-box" style="--hc:' + esc(accent) + '">' +
+        '<div class="skill-head"><span class="skill-mark">✦</span> Skil: ' + esc(r.skill) + '</div>' +
+        '<p>' + esc(r.skillDesc) + '</p>' +
+      '</div>' +
+      '<p class="sheet-desc">' + esc(r.desc) + '</p>' +
+      '<div class="sheet-actions">' +
+        (stateById[r.stateId] ? '<button type="button" class="btn" data-act="ruler-state">Davlat haqida</button>' : '') +
         '<button type="button" class="btn btn-primary" data-act="close">Yopish</button>' +
       '</div>';
     modal.scrollTop = 0;
@@ -1141,6 +1214,8 @@
       if (!c) return;
       if (act === 'state') {
         openState(c.state);
+      } else if (act === 'city-ruler') {
+        openRuler(c.state);
       } else if (act === 'locate') {
         var id = c.id;
         closeAll();
@@ -1155,6 +1230,14 @@
       var act = el.getAttribute('data-act');
       if (act === 'close') {
         closeAll();
+        return;
+      }
+      if (act === 'ruler-state') {
+        if (currentModalRuler) openState(currentModalRuler);
+        return;
+      }
+      if (act === 'state-ruler') {
+        if (currentModalState) openRuler(currentModalState);
         return;
       }
       var st = currentModalState && stateById[currentModalState];
@@ -1202,8 +1285,23 @@
     });
     var heroGrid = $('#heroGrid');
     if (heroGrid) heroGrid.addEventListener('click', function (e) {
+      var rc = e.target.closest ? e.target.closest('[data-ruler]') : null;
+      if (rc) { openRuler(rc.getAttribute('data-ruler')); return; }
       var el = e.target.closest ? e.target.closest('[data-hero]') : null;
       if (el) openHero(el.getAttribute('data-hero'));
+    });
+
+    var heroSwitch = $('#heroSwitch');
+    if (heroSwitch) heroSwitch.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-hmode]') : null;
+      if (!btn || !heroSwitch.contains(btn)) return;
+      var mode = btn.getAttribute('data-hmode');
+      if (ui.heroMode === mode) return;
+      ui.heroMode = mode;
+      Array.prototype.forEach.call(heroSwitch.children, function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderHeroes();
     });
 
     document.addEventListener('keydown', function (e) {
@@ -1218,6 +1316,17 @@
     buildMapChips();
     buildFlagChips();
     buildCityChips();
+    var rulerChips = $('#rulerChips');
+    if (rulerChips) {
+      buildChips(rulerChips, REGIONS, ui.rulerRegion, function (id) {
+        ui.rulerRegion = id;
+        renderHeroes();
+      });
+    }
+    var rcEl = $('#rulerSwitchCount');
+    if (rcEl) rcEl.textContent = RULERS.length;
+    var hcEl = $('#heroSwitchCount');
+    if (hcEl) hcEl.textContent = HEROES.length;
     renderFlags();
     renderCities();
     renderHeroes();
@@ -1242,7 +1351,9 @@
   /* MapView ichidan chaqiriladigan ommaviy API */
   var App = {
     openCity: openCity,
-    openState: openState
+    openState: openState,
+    openHero: openHero,
+    openRuler: openRuler
   };
   window.App = App;
 

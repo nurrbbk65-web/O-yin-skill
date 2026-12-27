@@ -457,6 +457,55 @@ img, svg { display: block; }
   line-height: 1.55;
   color: #b9c7d8;
 }
+.hero-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 177, 60, 0.24);
+  background: rgba(6, 16, 29, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.hero-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a7b6c8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+}
+.hero-switch-btn span {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9d4e2;
+}
+.hero-switch-btn:active { transform: scale(0.97); }
+.hero-switch-btn.active {
+  border-color: rgba(243, 215, 142, 0.65);
+  background: linear-gradient(180deg, #e8ba4b, #c58f2a);
+  color: #1c1404;
+  box-shadow: 0 2px 12px rgba(226, 177, 60, 0.3);
+}
+.hero-switch-btn.active span {
+  background: rgba(28, 20, 4, 0.18);
+  color: #1c1404;
+}
 .hero-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -553,6 +602,12 @@ img, svg { display: block; }
   width: min(232px, 64%);
   margin: 2px auto 13px;
   border-radius: 13px;
+}
+.ruler-modal-frame {
+  width: min(248px, 70%);
+}
+.hero-card.ruler-card .hero-frame {
+  border-color: rgba(255, 255, 255, 0.16);
 }
 .skill-box {
   --hc: #e2b13c;
